@@ -162,3 +162,36 @@ export async function editExistingPost(postId, authorId, content, mediaUrl) {
     return await findPostById(postId.toString());
 
 }
+
+export async function deleteExistingPost(postId, authorId) {
+
+    postId = validateId(postId, "Post ID");
+    authorId = validateId(authorId, "Author ID");
+
+    const postCollection = await posts();
+    const existingPost = await postCollection.findOne({_id: postId});
+
+    if (!existingPost) {
+        throw new Error("Unable to find the post with the given ID.");
+    }
+
+    if (existingPost.authorId.toString() !== authorId.toString()) {
+        throw new Error("You do not have permission to delete this post.");
+    }
+
+    const postDeleteResult = await postCollection.deleteOne({
+        _id: postId,
+        authorId: authorId
+    });
+
+    if (!postDeleteResult.acknowledged) {
+        throw new Error("Unable to delete the post.");
+    }
+
+    if (postDeleteResult.deletedCount === 0) {
+        throw new Error("No post was deleted.");
+    }
+
+    return true;
+
+}
