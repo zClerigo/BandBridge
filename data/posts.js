@@ -20,7 +20,7 @@ export async function createNewPost(authorId, content, mediaUrl = "") {
     content = validateString(content, "Post content");
 
     if (typeof mediaUrl !== "string") {
-        throw new Error("Media URL must be a string.");
+        throw new Error("The media URL must be a string.");
     }
     mediaUrl = mediaUrl.trim();
 
@@ -32,7 +32,7 @@ export async function createNewPost(authorId, content, mediaUrl = "") {
         }
 
         if (!["http:", "https:"].includes(url.protocol)) {
-            throw new Error("The URL protocol is invalid.");
+            throw new Error("The URL protocol is invalid. The URL must use HTTP or HTTPS.");
         }
     }
 
@@ -40,7 +40,7 @@ export async function createNewPost(authorId, content, mediaUrl = "") {
     const user = await userCollection.findOne({_id: authorId});
 
     if (!user) {
-        throw new Error("User not found.");
+        throw new Error("Unable to find the user.");
     }
 
     const currentDate = new Date();
@@ -59,7 +59,7 @@ export async function createNewPost(authorId, content, mediaUrl = "") {
     const insertResult = await postCollection.insertOne(newPost);
 
     if (!insertResult.acknowledged) {
-        throw new Error("Could not create the post.");
+        throw new Error("Unable to create the post.");
     }
 
     if (!insertResult.insertedId) {
@@ -118,7 +118,7 @@ export async function editExistingPost(postId, authorId, content, mediaUrl) {
     }
 
     if (url === null) {
-        throw new Error("The provided media URL is invalid");
+        throw new Error("The media URL is invalid.");
     }
 
     if (url !== undefined && !["http:", "https:"].includes(url.protocol)) {
@@ -130,7 +130,7 @@ export async function editExistingPost(postId, authorId, content, mediaUrl) {
     const existingPost = await postCollection.findOne({_id: postId});
 
     if (!existingPost) {
-        throw new Error("No post was found with the given ID.");
+        throw new Error("Unable to find the post with the given ID.");
     }
 
     if (existingPost.authorId.toString() !== authorId.toString()) {
@@ -156,7 +156,7 @@ export async function editExistingPost(postId, authorId, content, mediaUrl) {
     }
 
     if (postUpdateResult.matchedCount === 0) {
-        throw new Error("No matching post was found.");
+        throw new Error("Post not found.");
     }
 
     return await findPostById(postId.toString());
@@ -194,4 +194,74 @@ export async function deleteExistingPost(postId, authorId) {
 
     return true;
 
+}
+
+export async function likePost(postId, userId) {
+
+    postId = validateId(postId, "Post ID");
+    userId = validateId(userId, "User ID");
+
+    const userCollection = await users();
+    const user = await userCollection.findOne({_id: userId});
+
+    if (!user) {
+        throw new Error("Unable to find the user.");
+    }
+
+    const postCollection = await posts();
+    const existingPost = await postCollection.findOne({_id: postId});
+
+    if (!existingPost) {
+        throw new Error("Unable to find the post with the given ID.");
+    }
+
+    const postLikeResult = await postCollection.updateOne(
+        {_id: postId},
+        {$addToSet: {likes: userId}}
+    );
+
+    if (!postLikeResult.acknowledged) {
+        throw new Error("Unable to like the post.");
+    }
+
+    if (postLikeResult.matchedCount === 0) {
+        throw new Error("Post not found.");
+    }
+
+    return true;    
+}
+
+export async function unlikePost(postId, userId) {
+
+    postId = validateId(postId, "Post ID");
+    userId = validateId(userId, "User ID");
+
+    const userCollection = await users();
+    const user = await userCollection.findOne({_id: userId});
+
+    if (!user) {
+        throw new Error("Unable to find the user.");
+    }
+
+    const postCollection = await posts();
+    const existingPost = await postCollection.findOne({_id: postId});
+
+    if (!existingPost) {
+        throw new Error("Unable to find the post with the given ID.");
+    }
+
+    const postUnlikeResult = await postCollection.updateOne(
+        {_id: postId},
+        {$pull: {likes: userId}}
+    );
+
+    if (!postUnlikeResult.acknowledged) {
+        throw new Error("Unable to unlike the post.");
+    }
+
+    if (postUnlikeResult.matchedCount === 0) {
+        throw new Error("Post not found.");
+    }
+
+    return true;    
 }
