@@ -5,6 +5,7 @@ import { validateString } from '../helpers.js';
 const posts = getCollection('posts');
 const users = getCollection('users');
 
+// Checks if the ID is valid and converts it into an ObjectId.
 function validateId(id, name) {
     id = validateString(id, name);
 
@@ -15,6 +16,7 @@ function validateId(id, name) {
     return new ObjectId(id);
 }
 
+// Creates a new post and stores it in the database.
 export async function createNewPost(authorId, content, mediaUrl = "") {
     authorId = validateId(authorId, "Author ID");
     content = validateString(content, "Post content");
@@ -70,6 +72,7 @@ export async function createNewPost(authorId, content, mediaUrl = "") {
 
 }
 
+// Retrieves a post using the given post ID.
 export async function findPostById(postId) {
     postId = validateId(postId, "Post ID");
 
@@ -85,6 +88,7 @@ export async function findPostById(postId) {
 
 }
 
+// Retrieves all posts created by the given author.
 export async function findPostsByAuthor(authorId) {
     authorId = validateId(authorId, "Author ID");
 
@@ -99,6 +103,7 @@ export async function findPostsByAuthor(authorId) {
 
 }
 
+// Users can edit their own posts.
 export async function editExistingPost(postId, authorId, content, mediaUrl) {
 
     postId = validateId(postId, "Post ID");
@@ -163,6 +168,7 @@ export async function editExistingPost(postId, authorId, content, mediaUrl) {
 
 }
 
+// Users can delete their own posts.
 export async function deleteExistingPost(postId, authorId) {
 
     postId = validateId(postId, "Post ID");
@@ -196,6 +202,7 @@ export async function deleteExistingPost(postId, authorId) {
 
 }
 
+// Users can like a post (only once).
 export async function likePost(postId, userId) {
 
     postId = validateId(postId, "Post ID");
@@ -231,6 +238,7 @@ export async function likePost(postId, userId) {
     return true;    
 }
 
+// Users can remove their like from a post.
 export async function unlikePost(postId, userId) {
 
     postId = validateId(postId, "Post ID");
@@ -260,6 +268,49 @@ export async function unlikePost(postId, userId) {
     }
 
     if (postUnlikeResult.matchedCount === 0) {
+        throw new Error("Post not found.");
+    }
+
+    return true;    
+}
+
+// Users can leave comments on posts.
+export async function addComment(postId, userId, content) {
+
+    postId = validateId(postId, "Post ID");
+    userId = validateId(userId, "User ID");
+    content = validateString(content, "Comment content");
+
+    const userCollection = await users();
+    const user = await userCollection.findOne({_id: userId});
+
+    if (!user) {
+        throw new Error("Unable to find the user.");
+    }
+
+    const postCollection = await posts();
+    const existingPost = await postCollection.findOne({_id: postId});
+
+    if (!existingPost) {
+        throw new Error("Unable to find the post with the given ID.");
+    }
+
+    const comment = {
+        userId,
+        content,
+        createdAt: new Date()
+    };
+
+    const postCommentResult = await postCollection.updateOne(
+        {_id: postId},
+        {$push: {comments: comment}}
+    );   
+
+    if (!postCommentResult.acknowledged) {
+        throw new Error("Unable to add the comment.");
+    }
+
+    if (postCommentResult.matchedCount === 0) {
         throw new Error("Post not found.");
     }
 
