@@ -99,3 +99,66 @@ export async function findPostsByAuthor(authorId) {
 
 }
 
+export async function editExistingPost(postId, authorId, content, mediaUrl) {
+
+    postId = validateId(postId, "Post ID");
+    authorId = validateId(authorId, "Author ID");
+    content = validateString(content, "Post content");
+
+    if (typeof mediaUrl === "string") {
+        mediaUrl = mediaUrl.trim();
+    } else if (mediaUrl !== undefined) {
+        throw new Error("The media URL must be a string.");
+    }
+
+    let url;
+
+    if (mediaUrl !== undefined && mediaUrl !== "") {
+        url = URL.parse(mediaUrl);
+    }
+
+    if (url === null) {
+        throw new Error("The provided media URL is invalid");
+    }
+
+    if (url !== undefined && !["http:", "https:"].includes(url.protocol)) {
+        throw new Error("The URL protocol is invalid. The URL must use HTTP or HTTPS.");
+    }
+
+    const postCollection = await posts();
+
+    const existingPost = await postCollection.findOne({_id: postId});
+
+    if (!existingPost) {
+        throw new Error("No post was found with the given ID.");
+    }
+
+    if (existingPost.authorId.toString() !== authorId.toString()) {
+        throw new Error("You do not have permission to edit this post.");
+    }
+
+    const updatedPost = {
+        content,
+        updatedAt: new Date()
+    };
+
+    if (typeof mediaUrl === "string") {
+        updatedPost.mediaUrl = mediaUrl;
+    }
+
+    const postUpdateResult = await postCollection.updateOne(
+        {_id: postId, authorId},
+        {$set: updatedPost}
+    );
+
+    if (!postUpdateResult.acknowledged) {
+        throw new Error("Unable to update the post.");
+    }
+
+    if (postUpdateResult.matchedCount === 0) {
+        throw new Error("No matching post was found.");
+    }
+
+    return await findPostById(postId.toString());
+
+}
