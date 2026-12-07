@@ -11,3 +11,51 @@ main {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
+
+.discovery-placeholder,
+.musician-card {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+}
+
+.discovery-placeholder h2,
+.discovery-placeholder p,
+.musician-card h3 {
+  margin: 0;
+}
+
+.musician-card p {
+  margin: 0.35rem 0 0;
+}
+
+.discovery-filter-form,
+.discovery-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.discovery-filter-form {
+  margin-top: 0.75rem;
+  align-items: end;
+}
+
+.discovery-filter-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.discovery-filter-form input,
+.discovery-filter-form select,
+.discovery-filter-form button {
+  font: inherit;
+}
+
+#discovery-map {
+  height: clamp(18rem, 55vw, 27rem);
+  margin-block: 0.75rem;
+  border-radius: 0.25rem;
+}
