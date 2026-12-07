@@ -1,9 +1,21 @@
 <h1>Discover Musicians</h1>
-<p>You’ll be able to find nearby musicians and connect with compatible collaborators.</p>
+<p>Meet musicians from nearby New Jersey communities and see what they’d like to work on.</p>
 
-<section class="discovery-placeholder" aria-labelledby="discovery-results">
+<section aria-labelledby="discovery-results">
   <h2 id="discovery-results">Musician Results</h2>
-  <p>Musician results will appear here.</p>
+  {{#each musicians}}
+    <article class="musician-card">
+      <h3>{{firstName}} {{lastName}}</h3>
+      <p>{{location.city}}, {{location.state}}</p>
+      <p>{{musicianProfile.bio}}</p>
+      <p><strong>Instruments:</strong> {{#each musicianProfile.instruments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+      <p><strong>Skill level:</strong> {{musicianProfile.skillLevel}}</p>
+      <p><strong>Genres:</strong> {{#each musicianProfile.genres}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+      <p><strong>Collaboration goals:</strong> {{#each musicianProfile.collaborationGoals}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>
+    </article>
+  {{else}}
+    <p>No musicians are listed yet.</p>
+  {{/each}}
 </section>
 
 <section class="discovery-placeholder" aria-labelledby="discovery-filters">

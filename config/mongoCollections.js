@@ -6,3 +6,5 @@ export function getCollection(name) {
     return db.collection(name);
   };
 }
+
+export const users = getCollection('users');
