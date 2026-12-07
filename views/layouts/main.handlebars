@@ -4,6 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{title}}</title>
+    {{#if showDiscoveryMap}}
+      <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+      <script src="/vendor/leaflet/leaflet.js" defer></script>
+      <script src="/public/js/discovery.js" defer></script>
+    {{/if}}
     <link rel="stylesheet" href="/public/css/main.css">
     <script src="/public/js/main.js" defer></script>
   </head>
