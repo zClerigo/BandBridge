@@ -17,7 +17,11 @@ router.get('/', async (req, res) => {
   };
 
   try {
-    const musicians = await users.getMusiciansByFilters(filters);
+    // Future profile middleware can supply a recommendation-ready user here.
+    const currentUser = res.locals.discoveryUser;
+    const musicians = currentUser
+      ? await users.getRecommendedMusicians(currentUser, filters)
+      : await users.getMusiciansByFilters(filters);
     res.render('discovery', {
       title: 'Discover Musicians',
       musicians,
