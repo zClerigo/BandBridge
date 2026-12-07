@@ -10,7 +10,10 @@ const filterFields = {
 const musicianProjection = {
   firstName: 1,
   lastName: 1,
-  location: 1,
+  'location.city': 1,
+  'location.state': 1,
+  'location.latitude': 1,
+  'location.longitude': 1,
   'musicianProfile.instruments': 1,
   'musicianProfile.skillLevel': 1,
   'musicianProfile.genres': 1,

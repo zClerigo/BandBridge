@@ -32,6 +32,15 @@
   </form>
 </section>
 
+<section class="discovery-placeholder" aria-labelledby="discovery-map-heading">
+  <h2 id="discovery-map-heading">Map</h2>
+  <div id="discovery-map" role="region" aria-labelledby="discovery-map-heading" data-musicians="{{mapData}}"></div>
+  {{#unless hasMapMarkers}}
+    <p>None of the musicians in these results have a location on the map.</p>
+  {{/unless}}
+  <noscript><p>Enable JavaScript to use the map.</p></noscript>
+</section>
+
 <section aria-labelledby="discovery-results">
   <h2 id="discovery-results">Musician Results</h2>
   {{#each musicians}}
@@ -51,11 +60,6 @@
       <p>No musicians are listed yet.</p>
     {{/if}}
   {{/each}}
-</section>
-
-<section class="discovery-placeholder" aria-labelledby="discovery-map">
-  <h2 id="discovery-map">Map</h2>
-  <p>A map of nearby musicians will appear here.</p>
 </section>
 
 <p><a href="/">Back to home</a></p>

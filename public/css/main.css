@@ -53,3 +53,9 @@ main {
 .discovery-filter-form button {
   font: inherit;
 }
+
+#discovery-map {
+  height: clamp(18rem, 55vw, 27rem);
+  margin-block: 0.75rem;
+  border-radius: 0.25rem;
+}
