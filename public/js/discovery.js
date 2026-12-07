@@ -3,7 +3,24 @@
   const leaflet = window.L;
   if (!container || !leaflet) return;
 
-  const musicians = JSON.parse(container.dataset.musicians);
+  function readMarkers(value) {
+    let markers;
+    try {
+      markers = JSON.parse(value);
+    } catch {
+      return [];
+    }
+    if (!Array.isArray(markers)) return [];
+
+    return markers.filter((marker) => marker &&
+      Number.isFinite(marker.latitude) && Math.abs(marker.latitude) <= 90 &&
+      Number.isFinite(marker.longitude) && Math.abs(marker.longitude) <= 180 &&
+      typeof marker.name === 'string' && typeof marker.city === 'string' &&
+      typeof marker.state === 'string' && typeof marker.skillLevel === 'string' &&
+      Array.isArray(marker.instruments) && marker.instruments.every((instrument) => typeof instrument === 'string'));
+  }
+
+  const musicians = readMarkers(container.dataset.musicians);
   const map = leaflet.map(container, { scrollWheelZoom: false });
   const positions = [];
 

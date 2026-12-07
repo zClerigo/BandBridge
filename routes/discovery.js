@@ -5,7 +5,7 @@ import { validateCoordinates } from '../helpers.js';
 const router = Router();
 const skillLevels = ['Beginner', 'Intermediate', 'Professional'];
 
-function trimFilter(value) {
+function trimString(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
@@ -22,14 +22,14 @@ function getMapMarkers(musicians) {
 
     markers.push({
       id: _id,
-      name: [firstName, lastName].map(trimFilter).filter(Boolean).join(' ') || 'Musician',
-      city: trimFilter(location.city),
-      state: trimFilter(location.state),
+      name: [firstName, lastName].map(trimString).filter(Boolean).join(' ') || 'Musician',
+      city: trimString(location.city),
+      state: trimString(location.state),
       ...coordinates,
       instruments: Array.isArray(musicianProfile?.instruments)
-        ? musicianProfile.instruments.map(trimFilter).filter(Boolean)
+        ? musicianProfile.instruments.map(trimString).filter(Boolean)
         : [],
-      skillLevel: trimFilter(musicianProfile?.skillLevel)
+      skillLevel: trimString(musicianProfile?.skillLevel)
     });
   }
 
@@ -37,14 +37,14 @@ function getMapMarkers(musicians) {
 }
 
 router.get('/', async (req, res) => {
-  const filters = {
-    instrument: trimFilter(req.query.instrument),
-    genre: trimFilter(req.query.genre),
-    skillLevel: trimFilter(req.query.skillLevel),
-    city: trimFilter(req.query.city)
-  };
-
   try {
+    const { instrument, genre, skillLevel, city } = req.query;
+    const filters = {
+      instrument: trimString(instrument),
+      genre: trimString(genre),
+      skillLevel: trimString(skillLevel),
+      city: trimString(city)
+    };
     // Future profile middleware can supply a recommendation-ready user here.
     const currentUser = res.locals.discoveryUser;
     const musicians = currentUser

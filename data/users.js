@@ -73,6 +73,10 @@ async function findMusicians(filters, projection = musicianProjection) {
   }
 }
 
+// Award 3 points per distinct preferred instrument or genre, 2 each for a
+// preferred skill level or city, 2 per shared goal, and 1 per shared day.
+// Comparisons ignore case and surrounding whitespace; duplicates count once.
+// Exclude the current user's ID when available and break score ties by ID.
 export async function getRecommendedMusicians(currentUser, filters = {}) {
   const preferences = currentUser?.matchingPreferences;
   const profile = currentUser?.musicianProfile;
