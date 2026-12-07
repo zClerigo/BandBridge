@@ -1,7 +1,45 @@
+import { ObjectId } from 'mongodb';
+
 export function validateString(value, name = 'Value') {
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new TypeError(`${name} must be a non-empty string.`);
+    throw `${name} must be a non-empty string.`;
   }
-
   return value.trim();
+}
+
+export function optionalString(value, name = 'Value', maxLength = 1000) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') throw `${name} must be a string.`;
+  value = value.trim();
+  if (value.length > maxLength) throw `${name} must be ${maxLength} characters or fewer.`;
+  return value;
+}
+
+export function validateObjectId(value, name = 'Id') {
+  if (value === undefined || value === null) throw `${name} is required.`;
+  const id = value.toString().trim();
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) throw `${name} is not a valid id.`;
+  return new ObjectId(id);
+}
+
+export function optionalUrl(value, name = 'URL') {
+  const url = optionalString(value, name, 2000);
+  if (url === '') return '';
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    throw `${name} must start with http:// or https://.`;
+  }
+  return url;
+}
+
+export function parseList(value, separator = ',', max = 50) {
+  if (value === undefined || value === null) return [];
+  if (typeof value !== 'string') throw 'List input must be a string.';
+  const items = [];
+  const parts = value.replace(/\r/g, '').split(separator === '\n' ? '\n' : /[,\n]/);
+  for (let i = 0; i < parts.length; i++) {
+    const item = parts[i].trim();
+    if (item !== '') items.push(item);
+  }
+  if (items.length > max) throw `Lists can have at most ${max} items.`;
+  return items;
 }
