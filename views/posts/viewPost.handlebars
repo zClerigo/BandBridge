@@ -1,0 +1,40 @@
+{{!-- This file is implemented by Pratiksha Dadhania.--}}
+<h1>View Post</h1>
+
+<p>{{post.content}}</p>
+
+{{#if post.mediaUrl}}
+    <img src="{{post.mediaUrl}}" alt="Post image">
+{{/if}}
+
+<p>Created At: {{post.createdAt}}</p>
+<p>Updated At: {{post.updatedAt}}</p>
+<p>Likes: {{post.likes.length}}</p>
+
+<button type="button" id="likeButton" data-post-id="{{post._id}}">Like</button>
+<button type="button" id="unlikeButton" data-post-id="{{post._id}}">Unlike</button>
+
+{{#if isAuthor}}
+    <a href="/posts/{{post._id}}/edit">Edit Post</a>
+    <button type="button" id="deleteButton" data-post-id="{{post._id}}">Delete Post</button>
+{{/if}}
+
+<h2>Comments</h2>
+
+{{#each post.comments}}
+    <p>{{this.content}}</p>
+    <p>Posted At: {{this.createdAt}}</p>
+{{else}}
+    <p>No comments yet.</p>
+{{/each}}
+
+<h2>Add a Comment</h2>
+
+<form id="addCommentForm" data-post-id="{{post._id}}">
+    <label for="commentContent">Comment:</label>
+    <textarea id="commentContent" name="content" required></textarea>
+
+    <button type="submit">Add Comment</button>
+</form>
+
+<script src="/public/js/posts.js" defer></script>

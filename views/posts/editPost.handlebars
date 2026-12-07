@@ -1,0 +1,14 @@
+{{!-- This file is implemented by Pratiksha Dadhania.--}}
+<h1>Edit Post</h1>
+
+<form id="editPostForm" data-post-id="{{post._id}}">
+    <label for="content">Post Content:</label>
+    <textarea id="content" name="content" required>{{post.content}}</textarea>
+
+    <label for="mediaUrl">Media URL (Optional):</label>
+    <input type="url" id="mediaUrl" name="mediaUrl" value="{{post.mediaUrl}}">
+
+    <button type="submit">Save Changes</button>
+</form>
+
+<script src="/public/js/posts.js" defer></script>

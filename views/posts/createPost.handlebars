@@ -1,0 +1,14 @@
+{{!-- This file is implemented by Pratiksha Dadhania.--}}
+<h1>Create a New Post</h1>
+
+<form id="createPostForm" action="/posts" method="POST">
+    <label for="content">Post Content:</label>
+    <textarea id="content" name="content" required></textarea>
+
+    <label for="mediaUrl">Media URL (Optional):</label>
+    <input type="url" id="mediaUrl" name="mediaUrl">
+
+    <button type="submit">Create Post</button>
+</form>
+
+<script src="/public/js/posts.js" defer></script>
