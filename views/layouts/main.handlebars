@@ -13,6 +13,17 @@
     <script src="/public/js/main.js" defer></script>
   </head>
   <body>
+    <nav class="account-nav" aria-label="Account">
+      {{#if user}}
+        <span>{{accountName}}</span>
+        <form action="/logout" method="post">
+          <button type="submit">Log out</button>
+        </form>
+      {{else}}
+        <a href="/register">Register</a>
+        <a href="/login">Log in</a>
+      {{/if}}
+    </nav>
     <main>
       {{{body}}}
     </main>
