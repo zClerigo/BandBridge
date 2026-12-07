@@ -1,9 +1,30 @@
 import { users } from '../config/mongoCollections.js';
 
-export async function getAllMusicians() {
+const filterFields = {
+  instrument: 'musicianProfile.instruments',
+  genre: 'musicianProfile.genres',
+  skillLevel: 'musicianProfile.skillLevel',
+  city: 'location.city'
+};
+
+export function getAllMusicians() {
+  return getMusiciansByFilters();
+}
+
+export async function getMusiciansByFilters(filters) {
+  const query = {};
+  for (const [filter, field] of Object.entries(filterFields)) {
+    const input = filters?.[filter];
+    const value = typeof input === 'string' ? input.trim() : '';
+    if (!value) continue;
+
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('\0', '\\x00');
+    query[field] = { $regex: `^${escaped}$`, $options: 'i' };
+  }
+
   try {
     const collection = await users();
-    const musicians = await collection.find({}, {
+    const musicians = await collection.find(query, {
       projection: {
         firstName: 1,
         lastName: 1,

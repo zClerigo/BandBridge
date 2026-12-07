@@ -1,6 +1,37 @@
 <h1>Discover Musicians</h1>
 <p>Meet musicians from nearby New Jersey communities and see what they’d like to work on.</p>
 
+<section class="discovery-placeholder" aria-labelledby="discovery-filters">
+  <h2 id="discovery-filters">Filters</h2>
+  <form action="/discovery" method="get" class="discovery-filter-form">
+    <label>
+      Instrument
+      <input type="text" name="instrument" value="{{filters.instrument}}">
+    </label>
+    <label>
+      Genre
+      <input type="text" name="genre" value="{{filters.genre}}">
+    </label>
+    <label>
+      Skill Level
+      <select name="skillLevel">
+        <option value="">Any</option>
+        {{#each skillLevels}}
+          <option value="{{label}}"{{#if selected}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    <label>
+      City
+      <input type="text" name="city" value="{{filters.city}}">
+    </label>
+    <div class="discovery-filter-actions">
+      <button type="submit">Filter Musicians</button>
+      <a href="/discovery">Clear Filters</a>
+    </div>
+  </form>
+</section>
+
 <section aria-labelledby="discovery-results">
   <h2 id="discovery-results">Musician Results</h2>
   {{#each musicians}}
@@ -14,13 +45,12 @@
       <p><strong>Collaboration goals:</strong> {{#each musicianProfile.collaborationGoals}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>
     </article>
   {{else}}
-    <p>No musicians are listed yet.</p>
+    {{#if hasActiveFilters}}
+      <p>No musicians match your filters.</p>
+    {{else}}
+      <p>No musicians are listed yet.</p>
+    {{/if}}
   {{/each}}
-</section>
-
-<section class="discovery-placeholder" aria-labelledby="discovery-filters">
-  <h2 id="discovery-filters">Filters</h2>
-  <p>Filters will help you narrow your search.</p>
 </section>
 
 <section class="discovery-placeholder" aria-labelledby="discovery-map">

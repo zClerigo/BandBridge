@@ -2,11 +2,32 @@ import { Router } from 'express';
 import { users } from '../data/index.js';
 
 const router = Router();
+const skillLevels = ['Beginner', 'Intermediate', 'Professional'];
 
-router.get('/', async (_req, res) => {
+function trimFilter(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+router.get('/', async (req, res) => {
+  const filters = {
+    instrument: trimFilter(req.query.instrument),
+    genre: trimFilter(req.query.genre),
+    skillLevel: trimFilter(req.query.skillLevel),
+    city: trimFilter(req.query.city)
+  };
+
   try {
-    const musicians = await users.getAllMusicians();
-    res.render('discovery', { title: 'Discover Musicians', musicians });
+    const musicians = await users.getMusiciansByFilters(filters);
+    res.render('discovery', {
+      title: 'Discover Musicians',
+      musicians,
+      filters,
+      hasActiveFilters: Object.values(filters).some(Boolean),
+      skillLevels: skillLevels.map((level) => ({
+        label: level,
+        selected: level.toLowerCase() === filters.skillLevel.toLowerCase()
+      }))
+    });
   } catch (error) {
     console.error('Unable to load the Discovery page:', error);
     res.status(500).send('Musician results are temporarily unavailable.');
