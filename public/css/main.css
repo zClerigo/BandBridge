@@ -11,3 +11,15 @@ main {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
+
+.discovery-placeholder {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+}
+
+.discovery-placeholder h2,
+.discovery-placeholder p {
+  margin: 0;
+}
