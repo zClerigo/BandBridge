@@ -2,6 +2,7 @@ import { promisify } from 'node:util';
 import { Router } from 'express';
 import { sessionCookieName, sessionCookieOptions } from '../config/sessionSettings.js';
 import { authentication } from '../data/index.js';
+import { redirectIfAuthenticated } from '../middleware/authentication.js';
 
 const router = Router();
 const invalidCredentials = 'Invalid email or password.';
@@ -10,9 +11,9 @@ function renderLogin(res, status, form = {}) {
   return res.set('Cache-Control', 'no-store').status(status).render('login', { title: 'Log in to BandBridge', ...form });
 }
 
-router.get('/', (_req, res) => renderLogin(res, 200));
+router.get('/', redirectIfAuthenticated, (_req, res) => renderLogin(res, 200));
 
-router.post('/', async (req, res) => {
+router.post('/', redirectIfAuthenticated, async (req, res) => {
   const { email, password } = req.body ?? {};
   const retainedEmail = typeof email === 'string' ? email.slice(0, 254) : '';
 

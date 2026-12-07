@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { registration } from '../data/index.js';
+import { redirectIfAuthenticated } from '../middleware/authentication.js';
 
 const router = Router();
 const retainedFields = ['firstName', 'lastName', 'email', 'city', 'state'];
@@ -8,11 +9,11 @@ function renderForm(res, status, values = {}) {
   return res.status(status).render('register', { title: 'Create a BandBridge account', ...values });
 }
 
-router.get('/', (req, res) => {
+router.get('/', redirectIfAuthenticated, (req, res) => {
   renderForm(res, 200, { registered: req.query.created === '1' });
 });
 
-router.post('/', async (req, res) => {
+router.post('/', redirectIfAuthenticated, async (req, res) => {
   const form = Object.fromEntries(retainedFields.map((field) => {
     const value = req.body?.[field];
     return [field, typeof value === 'string' ? value.slice(0, 254) : ''];

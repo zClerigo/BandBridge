@@ -14,7 +14,7 @@
   </head>
   <body>
     <nav class="account-nav" aria-label="Account">
-      {{#if accountName}}
+      {{#if user}}
         <span>{{accountName}}</span>
         <form action="/logout" method="post">
           <button type="submit">Log out</button>

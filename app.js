@@ -4,6 +4,7 @@ import express from 'express';
 import { engine } from 'express-handlebars';
 import session from 'express-session';
 import { sessionOptions } from './config/sessionSettings.js';
+import { exposeSessionUser } from './middleware/authentication.js';
 import configureRoutes from './routes/index.js';
 
 const app = express();
@@ -18,15 +19,7 @@ app.use('/vendor/leaflet', express.static(fileURLToPath(new URL('.', import.meta
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(session(sessionOptions));
-app.use((req, res, next) => {
-  const account = req.session?.user;
-  if (typeof account?.id === 'string' && account.id &&
-      typeof account.firstName === 'string' && typeof account.lastName === 'string') {
-    res.locals.accountName = [account.firstName, account.lastName].filter(Boolean).join(' ') || 'Account';
-    res.set('Cache-Control', 'private, no-store');
-  }
-  next();
-});
+app.use(exposeSessionUser);
 
 configureRoutes(app);
 
