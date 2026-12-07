@@ -1,14 +1,14 @@
 import bcrypt from 'bcrypt';
 import { users } from '../config/mongoCollections.js';
+import { bcryptCost, CredentialValidationError, emailCollation, isValidPasswordInput, normalizeEmail } from './credentials.js';
 
-const emailCollation = { locale: 'en', strength: 2 };
 const stateCodes = new Set(
   'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ')
 );
 
 let emailIndex;
 
-export class RegistrationValidationError extends Error {}
+export { CredentialValidationError as RegistrationValidationError };
 
 export class DuplicateEmailError extends Error {
   constructor() {
@@ -19,20 +19,9 @@ export class DuplicateEmailError extends Error {
 function requiredText(value, label, maxLength) {
   const text = typeof value === 'string' ? value.trim() : '';
   if (!text || text.length > maxLength) {
-    throw new RegistrationValidationError(`${label} must be between 1 and ${maxLength} characters.`);
+    throw new CredentialValidationError(`${label} must be between 1 and ${maxLength} characters.`);
   }
   return text;
-}
-
-function normalizeEmail(value) {
-  const email = requiredText(value, 'Email', 254).toLowerCase();
-  const [local, domain, extra] = email.split('@');
-  const validLocal = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
-  const validDomain = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-  if (extra !== undefined || !domain || local.length > 64 || !validLocal.test(local) || !validDomain.test(domain)) {
-    throw new RegistrationValidationError('Enter a valid email address.');
-  }
-  return email;
 }
 
 function validateRegistration(input) {
@@ -47,14 +36,13 @@ function validateRegistration(input) {
     }
   };
   if (!stateCodes.has(account.location.state)) {
-    throw new RegistrationValidationError('Enter a valid two-letter US state abbreviation.');
+    throw new CredentialValidationError('Enter a valid two-letter US state abbreviation.');
   }
-  if (typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > 72 ||
-      !password.trim() || [...password].length < 8) {
-    throw new RegistrationValidationError('Password must contain at least 8 characters and fit within 72 bytes.');
+  if (!isValidPasswordInput(password) || [...password].length < 8) {
+    throw new CredentialValidationError('Password must contain at least 8 characters and fit within 72 bytes.');
   }
   if (password !== confirmPassword) {
-    throw new RegistrationValidationError('Passwords must match exactly.');
+    throw new CredentialValidationError('Passwords must match exactly.');
   }
   return { account, password };
 }
@@ -83,7 +71,7 @@ export async function createUser(input) {
   });
   if (existing) throw new DuplicateEmailError();
 
-  const hashedPassword = await bcrypt.hash(password, 12);
+  const hashedPassword = await bcrypt.hash(password, bcryptCost);
   const now = new Date();
   const user = {
     ...account,
