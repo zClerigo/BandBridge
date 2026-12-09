@@ -1,0 +1,346 @@
+// This file is implemented by Pratiksha Dadhania.
+import { ObjectId } from 'mongodb';
+import { getCollection } from '../config/mongoCollections.js';
+import { validateString } from '../helpers.js';
+
+const collaborationRequests = getCollection('collaborationRequests');
+const users = getCollection('users');
+const bands = getCollection('bands');
+
+function validateId(id, name) {
+    id = validateString(id, name);
+
+    if (!ObjectId.isValid(id)) {
+        throw new Error(`${name} is not a valid ObjectId.`);  
+    }
+
+    return new ObjectId(id);    
+}
+
+export async function createCollaborationRequest(
+    senderId,
+    recipientId,
+    bandId,
+    collaborationType,
+    genres,
+    roleNeeded,
+    location,
+    availability,
+    message = ""
+
+) {
+    senderId = validateId(senderId, "Sender ID");
+    recipientId = validateId(recipientId, "Recipient ID");
+
+    if (senderId.equals(recipientId)) {
+        throw new Error("You cannot send a collaboration request to yourself.");
+    }
+
+    if (bandId !== null) {
+        bandId = validateId(bandId, "Band ID");
+    }
+
+    collaborationType = validateString(
+        collaborationType, "Collaboration type"
+    );
+
+    if (!Array.isArray(genres) || genres.length === 0) {
+        throw new Error("At least one genre is required.");
+    }
+    genres = genres.map((genre) => validateString(genre, "Genre"));
+
+    if (!roleNeeded) {
+        throw new Error("Role information is required.");
+    }
+
+    if (typeof roleNeeded !== 'object') {
+        throw new Error("Role information must be an object.");
+    }
+
+    if (Array.isArray(roleNeeded)) {
+        throw new Error("Role information cannot be an array.");
+    }
+
+    roleNeeded = {
+        instrument: validateString(roleNeeded.instrument, "Instrument"),
+        skillLevel: validateString(roleNeeded.skillLevel, "Skill level")
+    };
+
+    if (!location) {
+        throw new Error("Location information is required.");
+    }
+
+    if (typeof location !== 'object') {
+        throw new Error("Location information must be an object.");
+    }
+
+    if (Array.isArray(location)) {
+        throw new Error("Location information cannot be an array.");
+    }
+
+    location = {
+        city: validateString(location.city, "City"),
+        state: validateString(location.state, "State")
+    };
+
+    if (!Array.isArray(availability) || availability.length === 0) {
+        throw new Error("At least one availability time is required.");
+    }    
+
+    const validDays = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+    ];
+
+    const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+    const validateAvailability = [];
+
+    for (const slot of availability) {
+        if (!slot) {
+            throw new Error("Availability information is required.");
+        }
+
+        if (typeof slot !== 'object') {
+            throw new Error("Availability information must be an object.");
+        }
+
+        if (Array.isArray(slot)) {
+            throw new Error("Availability slot cannot be an array.");
+        }
+
+        const day = validateString(slot.day, "Day");
+        const startTime = validateString(slot.startTime, "Start time");
+        const endTime = validateString(slot.endTime, "End time");
+
+        if (!validDays.includes(day)) {
+            throw new Error("Please enter a valid day of the week.");
+        }
+
+        if (!validTime.test(startTime)) {
+            throw new Error("Start time must be in HH:MM format.");
+        }
+
+        if (!validTime.test(endTime)) {
+            throw new Error("End time must be in HH:MM format.");
+        }
+
+        if (startTime >= endTime) {
+            throw new Error("End time must be after the start time.");
+        }
+
+        validateAvailability.push({
+            day: day,
+            startTime: startTime,
+            endTime: endTime
+        });
+    }
+    availability = validateAvailability;
+
+    if (typeof message !== 'string') {
+        throw new Error("The message must be a string.");
+    }
+    message = message.trim();
+
+    const userCollection = await users();
+
+    const sender = await userCollection.findOne({
+        _id: senderId
+    });
+
+    if (!sender) {
+        throw new Error("Unable to find the sender.");
+    }
+
+    const recipient = await userCollection.findOne({
+        _id: recipientId
+    });
+
+    if (!recipient) {
+        throw new Error("Unable to find the recipient.");
+    }   
+    
+    if (bandId !== null) {
+        const bandsCollection = await bands();
+
+        const band = await bandsCollection.findOne({
+            _id: bandId
+        });
+
+        if (!band) {
+            throw new Error("Band not found.");
+        }
+
+        const isCreator = band.createdBy.equals(senderId);
+
+        const isMember = band.members.some(
+            (member) => member.userId.equals(senderId)
+        );
+
+        if (!isCreator && !isMember) {
+            throw new Error("You do not have permission to send requests for this band.");     
+        }
+    }
+
+    const createdAt = new Date();
+
+    const newRequest = {
+        senderId: senderId,
+        recipientId: recipientId,
+        bandId: bandId,
+        collaborationType: collaborationType,
+        genres: genres,
+        roleNeeded: roleNeeded,
+        location: location,
+        availability: availability,
+        message: message,
+        status: "pending",
+        createdAt: createdAt,
+        updatedAt: createdAt
+    };
+    
+    const requestCollection = await collaborationRequests();
+
+    const insertInfo = await requestCollection.insertOne(newRequest);
+
+    if (!insertInfo.acknowledged || !insertInfo.insertedId) {
+        throw new Error("Unable to create the collaboration request.");
+    }
+
+    newRequest._id = insertInfo.insertedId;
+
+    return newRequest;
+}
+
+export async function findCollaborationRequestById(requestId, userId) {
+    requestId = validateId(requestId, "Request ID");
+    userId = validateId(userId, "User ID");
+
+    const requestCollection = await collaborationRequests();
+    const request = await requestCollection.findOne({
+        _id: requestId,
+        $or: [
+            { senderId: userId },
+            { recipientId: userId }
+        ]
+    });
+
+    if (!request) {
+        throw new Error("Request not found or you do not have permission to view it.");
+    }
+
+    return request;
+}
+
+export async function findRequestsBySender(senderId) {
+    senderId = validateId(senderId, "Sender ID");
+
+    const requestCollection = await collaborationRequests();
+
+    const sentRequests = await requestCollection
+        .find({ senderId: senderId })
+        .sort({ createdAt: -1 })
+        .toArray();
+
+    return sentRequests;
+}
+
+export async function findRequestsByRecipient(recipientId) {
+    recipientId = validateId(recipientId, "Recipient ID");
+
+    const requestCollection = await collaborationRequests();
+
+    const receivedRequests = await requestCollection
+        .find({ recipientId: recipientId })
+        .sort({ createdAt: -1 })
+        .toArray();
+
+    return receivedRequests;
+}
+
+export async function updateCollaborationRequestStatus(requestId, recipientId, status) {
+    requestId = validateId(requestId, "Request ID");
+    recipientId = validateId(recipientId, "Recipient ID");
+    status = validateString(status, "Status");
+
+    const validStatuses = [
+        "accepted",
+        "declined",
+        "needs_info"
+    ];
+
+    if (!validStatuses.includes(status)) {
+        throw new Error("Invalid collaboration request status.");
+    }
+
+    const requestCollection = await collaborationRequests();
+    const updatedRequest = await requestCollection.findOneAndUpdate(
+        {
+            _id: requestId,
+            recipientId: recipientId,
+            status: {
+                $in: ["pending", "needs_info"]
+            }
+        },
+        {
+            $set: {
+                status: status,
+                updatedAt: new Date()
+            }
+        },
+        {
+            returnDocument: 'after'
+        }
+    );
+
+    if (!updatedRequest) {
+        throw new Error("Request not found, already finalized, or you do not have permission to respond.");
+    }
+
+    return updatedRequest;
+}
+
+export async function getRequestUserName(userId) {
+    userId = validateId(userId, "User ID");
+
+    const userCollection = await users();
+
+    const user = await userCollection.findOne(
+        {_id: userId},
+        {
+            projection: {
+                firstName: 1,
+                lastName: 1,
+                _id: 0
+            }
+        }
+    );
+
+    if (!user) {
+        return "Unknown musician";
+    }
+
+    let firstName = "";
+    let lastName = "";
+
+    if (typeof user.firstName === "string") {
+        firstName = user.firstName.trim();
+    }
+
+    if (typeof user.lastName === "string") {
+        lastName = user.lastName.trim();
+    }
+
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    if (!fullName) {
+        return "Unknown musician";
+    }
+
+    return fullName;
+}
