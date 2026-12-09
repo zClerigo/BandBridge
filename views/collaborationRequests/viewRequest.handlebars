@@ -1,0 +1,66 @@
+{{!-- This file is implemented by Pratiksha Dadhania. --}}
+
+<section class="collaboration-requests">
+    <h1>Collaboration Request Details</h1>
+
+    <h2>{{request.collaborationType}}</h2>
+
+    <p>From: {{request.senderName}}</p>
+    <p>To: {{request.recipientName}}</p>
+    <p>Status: {{request.statusLabel}}</p>
+
+    <h3>Genres</h3>
+    <ul>
+        {{#each request.genres}}
+            <li>{{this}}</li>
+        {{/each}}
+    </ul>
+
+    <h3>Role Needed</h3>
+    <p>Instrument: {{request.roleNeeded.instrument}}</p>
+    <p>Skill Level: {{request.roleNeeded.skillLevel}}</p>
+
+    <h3>Location</h3>
+    <p>{{request.location.city}}, {{request.location.state}}</p>
+
+    <h3>Availability</h3>
+    <ul>
+        {{#each request.availability}}
+            <li>{{day}}: {{startTime}} - {{endTime}}</li>
+        {{/each}}
+    </ul>
+
+    <h3>Message</h3>
+    {{#if request.message}}
+        <p>{{request.message}}</p>
+    {{else}}
+        <p>No message provided.</p>
+    {{/if}}
+
+    <p>Created At: {{request.createdAtLabel}}</p>
+    <p>Last Updated: {{request.updatedAtLabel}}</p>
+
+    {{#if canRespond}}
+        <div id="requestActions" data-request-id="{{request._id}}">
+
+            <button type="button" id="acceptRequestButton">
+                Accept
+            </button>
+
+            <button type="button" id="declineRequestButton">
+                Decline
+            </button>
+
+            <button type="button" id="requestInfoButton">
+                Request More Information
+            </button>
+
+        </div>
+
+        <p id="requestError" role="alert"></p>
+    {{/if}}
+
+    <a href="/collaboration-requests">Back to Collaboration Requests</a>
+</section>
+
+<script src="/public/js/collaborationRequests.js" defer></script>

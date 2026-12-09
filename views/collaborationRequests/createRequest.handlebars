@@ -1,0 +1,101 @@
+{{!-- This file is implemented by Pratiksha Dadhania. --}}
+
+<section class="collaboration-requests">
+    <h1>Create Collaboration Request</h1>
+    <p>Sending request to: {{recipientName}}</p>
+
+    <form id="createRequestForm" action="/collaboration-requests" method="POST">
+
+        <input type="hidden" id="recipientId" name="recipientId" value="{{recipientId}}">
+
+        <label for="collaborationType">Collaboration Type:</label>
+
+        <select id="collaborationType" name="collaborationType" required>
+            <option value="">Select collaboration type</option>
+            <option value="Jam Session">Jam Session</option>
+            <option value="Rehearsal">Rehearsal</option>
+            <option value="Band Formation">Band Formation</option>
+            <option value="Recording">Recording</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <label for="genres">Genres:</label>
+
+        <input type="text" id="genres" name="genres"
+            placeholder="Rock, Jazz, Indie" required>
+        <p>Separate multiple genres with commas.</p>
+
+        <fieldset>
+            <legend>Role Needed</legend>
+            <label for="instrument">Instrument</label>
+            <input type="text" id="instrument" name="instrument" required>
+
+            <label for="skillLevel">Skill Level</label>
+
+            <select id="skillLevel" name="skillLevel" required>
+                <option value="">Select skill level</option>
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+            </select>
+        </fieldset>
+
+        <fieldset>
+            <legend>Location</legend>
+
+            <label for="city">City</label>
+            <input type="text" id="city" name="city" required>
+
+            <label for="state">State</label>
+            <input type="text" id="state" name="state" required>
+        </fieldset>
+
+        <fieldset>
+            <legend>Availability</legend>
+
+            <div id="availabilityContainer">
+                <div class="availability-slot">
+
+                    <label for="day">Day:</label>
+                    <select id="day" name="day" required>
+                        <option value="">Select day</option>
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                        <option value="Saturday">Saturday</option>
+                        <option value="Sunday">Sunday</option>
+                    </select>
+
+                    <label for="startTime">Start Time:</label>
+                    <input type="time" id="startTime" name="startTime" required>
+
+                    <label for="endTime">End Time:</label>
+                    <input type="time" id="endTime" name="endTime" required>
+
+                </div>
+            </div>
+
+            <button type="button" id="addAvailabilityButton">
+                Add Another Availability
+            </button>
+        </fieldset>
+
+        <label for="message">Message (Optional):</label>
+        <textarea id="message" name="message" rows="5"></textarea>
+
+        <p id="requestError" role="alert"></p>
+
+        <button type="submit">Send Collaboration Request</button>
+
+        <noscript>
+            <p>JavaScript is required to submit collaboration requests.</p>
+        </noscript>
+
+    </form>
+
+    <a href="/collaboration-requests">Back to Collaboration Requests</a>
+</section>
+
+<script src="/public/js/collaborationRequests.js" defer></script>

@@ -59,3 +59,111 @@ main {
   margin-block: 0.75rem;
   border-radius: 0.25rem;
 }
+
+/* Collaboration Requests styling implemented by Pratiksha Dadhania. */
+
+.collaboration-requests h1 {
+  margin-bottom: 1rem;
+}
+
+.collaboration-requests h2 {
+  margin-top: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.collaboration-requests form {
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+}
+
+.collaboration-requests label {
+  display: block;
+  margin-top: 0.75rem;
+  margin-bottom: 0.25rem;
+  font-weight: bold;
+}
+
+.collaboration-requests input,
+.collaboration-requests select,
+.collaboration-requests textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.collaboration-requests fieldset {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  min-width: 0;
+}
+
+.collaboration-requests legend {
+  font-weight: bold;
+  padding: 0 0.25rem;
+}
+
+.collaboration-requests .availability-slot {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+}
+
+.collaboration-requests button {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+  margin-bottom: 0.25rem;
+  cursor: pointer;
+}
+
+.collaboration-requests button:disabled {
+  cursor: not-allowed;
+}
+
+.collaboration-requests ul {
+  padding-left: 1.5rem;
+}
+
+.collaboration-requests section ul {
+  list-style: none;
+  padding: 0;
+}
+
+.collaboration-requests section li {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+}
+
+.collaboration-requests section li h3 {
+  margin: 0;
+}
+
+.collaboration-requests section li p {
+  margin: 0.35rem 0 0;
+}
+
+.collaboration-requests a {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
+
+.collaboration-requests #requestError {
+  margin-top: 0.75rem;
+  font-weight: bold;
+}
+
+.collaboration-requests #requestActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+}

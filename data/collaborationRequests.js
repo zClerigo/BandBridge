@@ -305,4 +305,42 @@ export async function updateCollaborationRequestStatus(requestId, recipientId, s
     return updatedRequest;
 }
 
+export async function getRequestUserName(userId) {
+    userId = validateId(userId, "User ID");
 
+    const userCollection = await users();
+
+    const user = await userCollection.findOne(
+        {_id: userId},
+        {
+            projection: {
+                firstName: 1,
+                lastName: 1,
+                _id: 0
+            }
+        }
+    );
+
+    if (!user) {
+        return "Unknown musician";
+    }
+
+    let firstName = "";
+    let lastName = "";
+
+    if (typeof user.firstName === "string") {
+        firstName = user.firstName.trim();
+    }
+
+    if (typeof user.lastName === "string") {
+        lastName = user.lastName.trim();
+    }
+
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    if (!fullName) {
+        return "Unknown musician";
+    }
+
+    return fullName;
+}

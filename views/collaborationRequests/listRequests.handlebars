@@ -1,0 +1,49 @@
+{{!-- This file is implemented by Pratiksha Dadhania. --}}
+
+<section class="collaboration-requests">
+    <h1>Collaboration Requests</h1>
+
+    <section>
+        <h2>Received Requests</h2>
+
+        <ul>
+            {{#each receivedRequests}}
+                <li>
+                    <h3>{{collaborationType}}</h3>
+                    <p>From: {{senderName}}</p>
+                    <p>Instrument: {{roleNeeded.instrument}}</p>
+                    <p>Skill Level: {{roleNeeded.skillLevel}}</p>
+                    <p>Location: {{location.city}}, {{location.state}}</p>
+                    <p>Status: {{statusLabel}}</p>
+
+                    <a href="/collaboration-requests/{{_id}}">View Request</a>
+                </li>
+            {{else}}
+                <li>You have not received any collaboration requests.</li>
+            {{/each}}
+        </ul>
+    </section>
+
+    <section>
+        <h2>Sent Requests</h2>
+
+        <ul>
+            {{#each sentRequests}}
+                <li>
+                    <h3>{{collaborationType}}</h3>
+                    <p>To: {{recipientName}}</p>
+                    <p>Instrument: {{roleNeeded.instrument}}</p>
+                    <p>Skill Level: {{roleNeeded.skillLevel}}</p>
+                    <p>Location: {{location.city}}, {{location.state}}</p>
+                    <p>Status: {{statusLabel}}</p>
+
+                    <a href="/collaboration-requests/{{_id}}">View Request</a>
+                </li>
+            {{else}}
+                <li>You have not sent any collaboration requests.</li>
+            {{/each}}
+        </ul>
+    </section>
+
+    <a href="/discovery">Discover Musicians</a>
+</section>
