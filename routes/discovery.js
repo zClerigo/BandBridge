@@ -51,9 +51,13 @@ router.get('/', async (req, res) => {
       ? await users.getRecommendedMusicians(currentUser, filters)
       : await users.getMusiciansByFilters(filters);
     const markers = getMapMarkers(musicians);
+    const viewerId = res.locals.user?.id;
     res.render('discovery', {
       title: 'Discover Musicians',
-      musicians,
+      musicians: musicians.map((musician) => ({
+        ...musician,
+        canMessage: viewerId && viewerId !== musician._id && /^[\da-f]{24}$/i.test(musician._id)
+      })),
       showDiscoveryMap: true,
       mapData: JSON.stringify(markers),
       hasMapMarkers: markers.length > 0,

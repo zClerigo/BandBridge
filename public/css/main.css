@@ -87,3 +87,46 @@ main {
   justify-self: start;
   margin-top: 0.5rem;
 }
+
+.conversation-list,
+.message-history {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.conversation-list li,
+.message {
+  padding: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.conversation-list h2,
+.conversation-list p,
+.message p {
+  margin: 0;
+}
+
+.message-sent {
+  background: #eff6ff;
+}
+
+.message-content {
+  white-space: pre-wrap;
+}
+
+.message-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.message-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 32rem;
+  font: inherit;
+}
