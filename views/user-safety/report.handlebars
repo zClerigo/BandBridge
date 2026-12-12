@@ -1,0 +1,21 @@
+<h1>Report {{target.name}}</h1>
+
+{{#if submitted}}
+  <p role="status">Your report was submitted.</p>
+{{else}}
+  {{#if errorMessage}}
+    <p role="alert">{{errorMessage}}</p>
+  {{/if}}
+
+  <form class="report-form" action="/users/{{target.id}}/report" method="post">
+    <label for="report-reason">Reason</label>
+    <input id="report-reason" name="reason" value="{{reason}}" maxlength="{{maxReasonLength}}" required>
+
+    <label for="report-description">Description (optional)</label>
+    <textarea id="report-description" name="description" rows="5" maxlength="{{maxDescriptionLength}}">{{description}}</textarea>
+
+    <button type="submit">Submit report</button>
+  </form>
+{{/if}}
+
+<p><a href="/discovery">Back to Discovery</a></p>

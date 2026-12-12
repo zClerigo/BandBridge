@@ -1,0 +1,16 @@
+<h1>Blocked users</h1>
+
+{{#if blockedUsers}}
+  <ul class="blocked-users-list">
+    {{#each blockedUsers}}
+      <li>
+        <span>{{name}}</span>
+        <form action="/users/{{id}}/unblock" method="post">
+          <button type="submit" aria-label="Unblock {{name}}">Unblock</button>
+        </form>
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p>You have not blocked any users.</p>
+{{/if}}
