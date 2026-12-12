@@ -1,17 +1,18 @@
 // This file is implemented by Pratiksha Dadhania.
 import { Router } from 'express';
 import { postsData } from '../data/index.js';
+import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
 
-router.get('/new', async (req, res) => {
+router.get('/new', requireAuthentication, async (req, res) => {
     return res.render('posts/createPost', {
         title: 'Create a New Post'
     });
 });
 
-router.post('/', async (req, res) => {
-    const authorId = req.session?.user?._id;
+router.post('/', requireAuthentication, async (req, res) => {
+    const authorId = req.session?.user?.id;
 
     if (!authorId) {
         return res.status(401).send("Please log in to create a post.");
@@ -30,7 +31,7 @@ router.post('/', async (req, res) => {
 
 router.get('/:postId', async (req, res) => {
     const postId = req.params.postId;
-    const userId = req.session?.user?._id;
+    const userId = req.session?.user?.id;
 
     try {
         const post = await postsData.findPostById(postId);
@@ -56,8 +57,8 @@ router.get('/author/:authorId', async (req, res) => {
     }
 });
 
-router.patch('/:postId', async (req, res) => {
-    const authorId = req.session?.user?._id;
+router.patch('/:postId', requireAuthentication, async (req, res) => {
+    const authorId = req.session?.user?.id;
 
     if (!authorId) {
         return res.status(401).send("Please log in to edit a post.");
@@ -75,8 +76,8 @@ router.patch('/:postId', async (req, res) => {
     }
 });
 
-router.delete('/:postId', async (req, res) => {
-    const authorId = req.session?.user?._id;
+router.delete('/:postId', requireAuthentication, async (req, res) => {
+    const authorId = req.session?.user?.id;
 
     if (!authorId) {
         return res.status(401).send("Please log in to delete a post.");
@@ -92,8 +93,8 @@ router.delete('/:postId', async (req, res) => {
     }
 });
 
-router.post('/:postId/like', async (req, res) => {
-    const userId = req.session?.user?._id;
+router.post('/:postId/like', requireAuthentication, async (req, res) => {
+    const userId = req.session?.user?.id;
 
     if (!userId) {
         return res.status(401).send("Please log in to like a post.");
@@ -109,8 +110,8 @@ router.post('/:postId/like', async (req, res) => {
     }
 });
 
-router.post('/:postId/unlike', async (req, res) => {
-    const userId = req.session?.user?._id;
+router.post('/:postId/unlike', requireAuthentication, async (req, res) => {
+    const userId = req.session?.user?.id;
 
     if (!userId) {
         return res.status(401).send("Please log in to unlike a post.");
@@ -126,8 +127,8 @@ router.post('/:postId/unlike', async (req, res) => {
     }
 });
 
-router.post('/:postId/comments', async (req, res) => {
-    const userId = req.session?.user?._id;
+router.post('/:postId/comments', requireAuthentication, async (req, res) => {
+    const userId = req.session?.user?.id;
 
     if (!userId) {
         return res.status(401).send("Please log in to comment on a post.");
@@ -144,8 +145,8 @@ router.post('/:postId/comments', async (req, res) => {
     }
 });
 
-router.get('/:postId/edit', async (req, res) => {
-    const authorId = req.session?.user?._id;
+router.get('/:postId/edit', requireAuthentication, async (req, res) => {
+    const authorId = req.session?.user?.id;
 
     if (!authorId) {
         return res.status(401).send("Please log in to edit a post.");

@@ -11,8 +11,10 @@
 <p>Updated At: {{post.updatedAt}}</p>
 <p>Likes: {{post.likes.length}}</p>
 
+{{#if user}}
 <button type="button" id="likeButton" data-post-id="{{post._id}}">Like</button>
 <button type="button" id="unlikeButton" data-post-id="{{post._id}}">Unlike</button>
+{{/if}}
 
 {{#if isAuthor}}
     <a href="/posts/{{post._id}}/edit">Edit Post</a>
@@ -28,13 +30,17 @@
     <p>No comments yet.</p>
 {{/each}}
 
+{{#if user}}
 <h2>Add a Comment</h2>
 
-<form id="addCommentForm" data-post-id="{{post._id}}">
+<form id="addCommentForm" action="/posts/{{post._id}}/comments" method="POST" data-post-id="{{post._id}}">
     <label for="commentContent">Comment:</label>
     <textarea id="commentContent" name="content" required></textarea>
 
     <button type="submit">Add Comment</button>
 </form>
+{{else}}
+    <p>Please <a href="/login">log in</a> to interact with this post.</p>
+{{/if}}
 
 <script src="/public/js/posts.js" defer></script>
