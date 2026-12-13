@@ -97,3 +97,15 @@ main {
   display: inline-block;
   margin-inline-start: 0.5rem;
 }
+
+.post-summary {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.post-summary h2 {
+  margin: 0;
+}
