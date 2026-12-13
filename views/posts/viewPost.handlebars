@@ -1,0 +1,48 @@
+{{!-- This file is implemented by Pratiksha Dadhania.--}}
+<h1>View Post</h1>
+<p><a href="/posts">Back to Posts</a></p>
+<p>By {{author}}</p>
+
+<p>{{post.content}}</p>
+
+{{#if post.mediaUrl}}
+    <img src="{{post.mediaUrl}}" alt="Post image">
+{{/if}}
+
+<p>Created At: {{post.createdAt}}</p>
+<p>Updated At: {{post.updatedAt}}</p>
+<p>Likes: {{post.likes.length}}</p>
+
+{{#if user}}
+<button type="button" id="likeButton" data-post-id="{{post._id}}">Like</button>
+<button type="button" id="unlikeButton" data-post-id="{{post._id}}">Unlike</button>
+{{/if}}
+
+{{#if isAuthor}}
+    <a href="/posts/{{post._id}}/edit">Edit Post</a>
+    <button type="button" id="deleteButton" data-post-id="{{post._id}}">Delete Post</button>
+{{/if}}
+
+<h2>Comments</h2>
+
+{{#each post.comments}}
+    <p>{{this.content}}</p>
+    <p>Posted At: {{this.createdAt}}</p>
+{{else}}
+    <p>No comments yet.</p>
+{{/each}}
+
+{{#if user}}
+<h2>Add a Comment</h2>
+
+<form id="addCommentForm" action="/posts/{{post._id}}/comments" method="POST" data-post-id="{{post._id}}">
+    <label for="commentContent">Comment:</label>
+    <textarea id="commentContent" name="content" maxlength="{{limits.comment}}" required></textarea>
+
+    <button type="submit">Add Comment</button>
+</form>
+{{else}}
+    <p>Please <a href="/login">log in</a> to interact with this post.</p>
+{{/if}}
+
+<script src="/public/js/posts.js" defer></script>
