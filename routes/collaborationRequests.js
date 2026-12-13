@@ -2,10 +2,11 @@
 import { Router } from 'express';
 import { ObjectId } from 'mongodb';
 import { collaborationRequestsData } from '../data/index.js';
+import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
 
-router.use((req, res, next) => {
+router.use(requireAuthentication, (req, res, next) => {
     const userId = req.session?.user?.id;
 
     if (typeof userId !== 'string') {
