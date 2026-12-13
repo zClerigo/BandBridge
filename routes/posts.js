@@ -2,9 +2,12 @@
 import { Router } from 'express';
 import { postsData } from '../data/index.js';
 import { requireAuthentication } from '../middleware/authentication.js';
+import { postReportRoutes } from './userSafety.js';
 
 const router = Router();
 const timeFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+
+router.use(postReportRoutes);
 
 router.get('/', async (_req, res) => {
     const posts = await postsData.listPosts();

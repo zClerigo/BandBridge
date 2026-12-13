@@ -21,6 +21,8 @@
 {{#if isAuthor}}
     <a href="/posts/{{post._id}}/edit">Edit Post</a>
     <button type="button" id="deleteButton" data-post-id="{{post._id}}">Delete Post</button>
+{{else if user}}
+    <a href="/posts/{{post._id}}/report">Report Post</a>
 {{/if}}
 
 <h2>Comments</h2>

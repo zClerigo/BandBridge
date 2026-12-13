@@ -1,4 +1,10 @@
-<h1>Report {{target.name}}</h1>
+{{#if isPost}}
+  <h1>Report post</h1>
+  <p>Post by {{target.name}}</p>
+  <blockquote>{{target.excerpt}}</blockquote>
+{{else}}
+  <h1>Report {{target.name}}</h1>
+{{/if}}
 
 {{#if submitted}}
   <p role="status">Your report was submitted.</p>
@@ -7,7 +13,7 @@
     <p role="alert">{{errorMessage}}</p>
   {{/if}}
 
-  <form class="report-form" action="/users/{{target.id}}/report" method="post">
+  <form class="report-form" action="{{formAction}}" method="post">
     <label for="report-reason">Reason</label>
     <input id="report-reason" name="reason" value="{{reason}}" maxlength="{{maxReasonLength}}" required>
 
@@ -18,4 +24,4 @@
   </form>
 {{/if}}
 
-<p><a href="/discovery">Back to Discovery</a></p>
+<p><a href="{{backHref}}">{{backLabel}}</a></p>

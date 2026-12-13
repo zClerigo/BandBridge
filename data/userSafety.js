@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { reports, users } from '../config/mongoCollections.js';
+import { findPostAuthorName, findPostById, PostError } from './posts.js';
 
 export const maxReportReasonLength = 120;
 export const maxReportDescriptionLength = 2000;
@@ -124,4 +125,38 @@ export async function reportUser(currentUserId, targetUserId, reason, descriptio
   const text = validateReportText(reason, description);
   await findParticipants(actorId, targetId);
   await insertPendingReport({ reporterId: actorId, reportedUserId: targetId, reportedContentId: null, contentType: 'user' }, text);
+}
+
+async function findReportablePost(currentUserId, postId) {
+  const reporterId = parseUserId(currentUserId);
+  let post;
+  try {
+    post = await findPostById(postId);
+  } catch (error) {
+    if (error instanceof PostError) throw new UserSafetyError(error.status, error.message);
+    throw error;
+  }
+
+  if (!(post.authorId instanceof ObjectId)) throw new Error('The post has an invalid author ID.');
+  if (reporterId.equals(post.authorId)) throw new UserSafetyError(400, 'You cannot report your own post.');
+
+  const collection = await users();
+  const reporter = await collection.findOne({ _id: reporterId }, { projection: { _id: 1 } });
+  if (!reporter) throw new UserSafetyError(404, 'The user was not found.');
+  return { reporterId, post };
+}
+
+export async function getPostReportTarget(currentUserId, postId) {
+  const { post } = await findReportablePost(currentUserId, postId);
+  return {
+    id: post._id.toHexString(),
+    name: await findPostAuthorName(post.authorId),
+    excerpt: post.content.length > 240 ? `${post.content.slice(0, 240)}…` : post.content
+  };
+}
+
+export async function reportPost(currentUserId, postId, reason, description) {
+  const text = validateReportText(reason, description);
+  const { reporterId, post } = await findReportablePost(currentUserId, postId);
+  await insertPendingReport({ reporterId, reportedUserId: post.authorId, reportedContentId: post._id, contentType: 'post' }, text);
 }
