@@ -2,49 +2,94 @@
 
 import { ObjectId } from "mongodb";
 import { getCollection } from '../config/mongoCollections.js';
-import { validateString } from '../helpers.js';
 
 const posts = getCollection('posts');
 const users = getCollection('users');
+const publicPostFields = {
+    authorId: 1, content: 1, mediaUrl: 1, likes: 1,
+    'comments.userId': 1, 'comments.content': 1, 'comments.createdAt': 1, createdAt: 1, updatedAt: 1
+};
+const publicNameFields = { firstName: 1, lastName: 1 };
+
+export const postLimits = { content: 2000, comment: 500, mediaUrl: 2048 };
+
+export class PostError extends Error {
+    constructor(status, message) {
+        super(message);
+        this.status = status;
+    }
+}
+
+function validateContent(value, label, maxLength) {
+    if (typeof value !== 'string' || value.trim() === '' || value.trim().length > maxLength) {
+        throw new PostError(400, label + ' must be between 1 and ' + maxLength + ' characters.');
+    }
+    return value.trim();
+}
+
+function validateMediaUrl(value) {
+    if (typeof value !== 'string' || value.trim().length > postLimits.mediaUrl) {
+        throw new PostError(400, 'Media URL must be a string of at most ' + postLimits.mediaUrl + ' characters.');
+    }
+    const mediaUrl = value.trim();
+    if (!mediaUrl) return '';
+    const url = URL.parse(mediaUrl);
+    if (!url) throw new PostError(400, 'Enter a valid media URL.');
+    if (!['http:', 'https:'].includes(url.protocol)) {
+        throw new PostError(400, 'The media URL must use HTTP or HTTPS.');
+    }
+    return mediaUrl;
+}
+
+function authorName(author) {
+    return [author?.firstName, author?.lastName]
+        .filter((part) => typeof part === 'string' && part.trim()).join(' ') || 'Unknown author';
+}
+
+export async function listPosts() {
+    const collection = await posts();
+    const userCollection = await users();
+    const results = await collection.aggregate([
+        { $sort: { createdAt: -1, _id: -1 } },
+        { $project: { authorId: 1, content: 1, mediaUrl: 1, createdAt: 1 } },
+        {
+            $lookup: {
+                from: userCollection.collectionName,
+                localField: 'authorId',
+                foreignField: '_id',
+                pipeline: [{ $project: publicNameFields }],
+                as: 'author'
+            }
+        }
+    ]).toArray();
+    return results.map(({ author, ...post }) => ({ ...post, authorName: authorName(author[0]) }));
+}
+
+export async function findPostAuthorName(id) {
+    const collection = await users();
+    return authorName(await collection.findOne({ _id: id }, { projection: publicNameFields }));
+}
 
 // Checks if the ID is valid and converts it into an ObjectId.
 function validateId(id, name) {
-    id = validateString(id, name);
-
-    if (!ObjectId.isValid(id)) {
-        throw new Error(`${name} is not a valid ObjectId.`);
+    if (typeof id !== 'string' || !ObjectId.isValid(id.trim())) {
+        throw new PostError(400, name + ' is not a valid ObjectId.');
     }
-
-    return new ObjectId(id);
+    return new ObjectId(id.trim());
 }
 
 // Creates a new post and stores it in the database.
 export async function createNewPost(authorId, content, mediaUrl = "") {
     authorId = validateId(authorId, "Author ID");
-    content = validateString(content, "Post content");
+    content = validateContent(content, "Post content", postLimits.content);
 
-    if (typeof mediaUrl !== "string") {
-        throw new Error("The media URL must be a string.");
-    }
-    mediaUrl = mediaUrl.trim();
-
-    if (mediaUrl !== "") {
-        const url = URL.parse(mediaUrl);
-
-        if (url === null) {
-            throw new Error("The media URL is invalid.");
-        }
-
-        if (!["http:", "https:"].includes(url.protocol)) {
-            throw new Error("The URL protocol is invalid. The URL must use HTTP or HTTPS.");
-        }
-    }
+    mediaUrl = validateMediaUrl(mediaUrl);
 
     const userCollection = await users();
-    const user = await userCollection.findOne({_id: authorId});
+    const user = await userCollection.findOne({_id: authorId}, {projection: {_id: 1}});
 
     if (!user) {
-        throw new Error("Unable to find the user.");
+        throw new PostError(404, "Unable to find the user.");
     }
 
     const currentDate = new Date();
@@ -56,7 +101,7 @@ export async function createNewPost(authorId, content, mediaUrl = "") {
         likes: [],
         comments: [],
         createdAt: currentDate,
-        updatedAt: currentDate 
+        updatedAt: currentDate
     };
 
     const postCollection = await posts();
@@ -80,10 +125,10 @@ export async function findPostById(postId) {
 
     const postCollection = await posts();
 
-    const post = await postCollection.findOne({_id: postId});
+    const post = await postCollection.findOne({_id: postId}, {projection: publicPostFields});
 
     if (!post) {
-        throw new Error("Unable to find the post with the given ID.");
+        throw new PostError(404, "Unable to find the post with the given ID.");
     }
 
     return post;
@@ -93,12 +138,16 @@ export async function findPostById(postId) {
 // Retrieves all posts created by the given author.
 export async function findPostsByAuthor(authorId) {
     authorId = validateId(authorId, "Author ID");
+    const userCollection = await users();
+    if (!await userCollection.findOne({_id: authorId}, {projection: {_id: 1}})) {
+        throw new PostError(404, 'The post author was not found.');
+    }
 
     const postCollection = await posts();
 
     const allAuthorPosts = await postCollection
-        .find({authorId})
-        .sort({createdAt: -1})
+        .find({authorId}, {projection: publicPostFields})
+        .sort({createdAt: -1, _id: -1})
         .toArray();
 
     return allAuthorPosts;
@@ -110,38 +159,20 @@ export async function editExistingPost(postId, authorId, content, mediaUrl) {
 
     postId = validateId(postId, "Post ID");
     authorId = validateId(authorId, "Author ID");
-    content = validateString(content, "Post content");
+    content = validateContent(content, "Post content", postLimits.content);
 
-    if (typeof mediaUrl === "string") {
-        mediaUrl = mediaUrl.trim();
-    } else if (mediaUrl !== undefined) {
-        throw new Error("The media URL must be a string.");
-    }
-
-    let url;
-
-    if (mediaUrl !== undefined && mediaUrl !== "") {
-        url = URL.parse(mediaUrl);
-    }
-
-    if (url === null) {
-        throw new Error("The media URL is invalid.");
-    }
-
-    if (url !== undefined && !["http:", "https:"].includes(url.protocol)) {
-        throw new Error("The URL protocol is invalid. The URL must use HTTP or HTTPS.");
-    }
+    if (mediaUrl !== undefined) mediaUrl = validateMediaUrl(mediaUrl);
 
     const postCollection = await posts();
 
-    const existingPost = await postCollection.findOne({_id: postId});
+    const existingPost = await postCollection.findOne({_id: postId}, {projection: {authorId: 1}});
 
     if (!existingPost) {
-        throw new Error("Unable to find the post with the given ID.");
+        throw new PostError(404, "Unable to find the post with the given ID.");
     }
 
     if (existingPost.authorId.toString() !== authorId.toString()) {
-        throw new Error("You do not have permission to edit this post.");
+        throw new PostError(403, "You do not have permission to edit this post.");
     }
 
     const updatedPost = {
@@ -163,7 +194,7 @@ export async function editExistingPost(postId, authorId, content, mediaUrl) {
     }
 
     if (postUpdateResult.matchedCount === 0) {
-        throw new Error("Post not found.");
+        throw new PostError(404, "Post not found.");
     }
 
     return await findPostById(postId.toString());
@@ -177,14 +208,14 @@ export async function deleteExistingPost(postId, authorId) {
     authorId = validateId(authorId, "Author ID");
 
     const postCollection = await posts();
-    const existingPost = await postCollection.findOne({_id: postId});
+    const existingPost = await postCollection.findOne({_id: postId}, {projection: {authorId: 1}});
 
     if (!existingPost) {
-        throw new Error("Unable to find the post with the given ID.");
+        throw new PostError(404, "Unable to find the post with the given ID.");
     }
 
     if (existingPost.authorId.toString() !== authorId.toString()) {
-        throw new Error("You do not have permission to delete this post.");
+        throw new PostError(403, "You do not have permission to delete this post.");
     }
 
     const postDeleteResult = await postCollection.deleteOne({
@@ -197,7 +228,7 @@ export async function deleteExistingPost(postId, authorId) {
     }
 
     if (postDeleteResult.deletedCount === 0) {
-        throw new Error("No post was deleted.");
+        throw new PostError(404, "No post was deleted.");
     }
 
     return true;
@@ -211,17 +242,17 @@ export async function likePost(postId, userId) {
     userId = validateId(userId, "User ID");
 
     const userCollection = await users();
-    const user = await userCollection.findOne({_id: userId});
+    const user = await userCollection.findOne({_id: userId}, {projection: {_id: 1}});
 
     if (!user) {
-        throw new Error("Unable to find the user.");
+        throw new PostError(404, "Unable to find the user.");
     }
 
     const postCollection = await posts();
-    const existingPost = await postCollection.findOne({_id: postId});
+    const existingPost = await postCollection.findOne({_id: postId}, {projection: {authorId: 1}});
 
     if (!existingPost) {
-        throw new Error("Unable to find the post with the given ID.");
+        throw new PostError(404, "Unable to find the post with the given ID.");
     }
 
     const postLikeResult = await postCollection.updateOne(
@@ -234,10 +265,10 @@ export async function likePost(postId, userId) {
     }
 
     if (postLikeResult.matchedCount === 0) {
-        throw new Error("Post not found.");
+        throw new PostError(404, "Post not found.");
     }
 
-    return true;    
+    return true;
 }
 
 // Users can remove their like from a post.
@@ -247,17 +278,17 @@ export async function unlikePost(postId, userId) {
     userId = validateId(userId, "User ID");
 
     const userCollection = await users();
-    const user = await userCollection.findOne({_id: userId});
+    const user = await userCollection.findOne({_id: userId}, {projection: {_id: 1}});
 
     if (!user) {
-        throw new Error("Unable to find the user.");
+        throw new PostError(404, "Unable to find the user.");
     }
 
     const postCollection = await posts();
-    const existingPost = await postCollection.findOne({_id: postId});
+    const existingPost = await postCollection.findOne({_id: postId}, {projection: {authorId: 1}});
 
     if (!existingPost) {
-        throw new Error("Unable to find the post with the given ID.");
+        throw new PostError(404, "Unable to find the post with the given ID.");
     }
 
     const postUnlikeResult = await postCollection.updateOne(
@@ -270,10 +301,10 @@ export async function unlikePost(postId, userId) {
     }
 
     if (postUnlikeResult.matchedCount === 0) {
-        throw new Error("Post not found.");
+        throw new PostError(404, "Post not found.");
     }
 
-    return true;    
+    return true;
 }
 
 // Users can leave comments on posts.
@@ -281,20 +312,20 @@ export async function addComment(postId, userId, content) {
 
     postId = validateId(postId, "Post ID");
     userId = validateId(userId, "User ID");
-    content = validateString(content, "Comment content");
+    content = validateContent(content, "Comment content", postLimits.comment);
 
     const userCollection = await users();
-    const user = await userCollection.findOne({_id: userId});
+    const user = await userCollection.findOne({_id: userId}, {projection: {_id: 1}});
 
     if (!user) {
-        throw new Error("Unable to find the user.");
+        throw new PostError(404, "Unable to find the user.");
     }
 
     const postCollection = await posts();
-    const existingPost = await postCollection.findOne({_id: postId});
+    const existingPost = await postCollection.findOne({_id: postId}, {projection: {authorId: 1}});
 
     if (!existingPost) {
-        throw new Error("Unable to find the post with the given ID.");
+        throw new PostError(404, "Unable to find the post with the given ID.");
     }
 
     const comment = {
@@ -306,15 +337,15 @@ export async function addComment(postId, userId, content) {
     const postCommentResult = await postCollection.updateOne(
         {_id: postId},
         {$push: {comments: comment}}
-    );   
+    );
 
     if (!postCommentResult.acknowledged) {
         throw new Error("Unable to add the comment.");
     }
 
     if (postCommentResult.matchedCount === 0) {
-        throw new Error("Post not found.");
+        throw new PostError(404, "Post not found.");
     }
 
-    return true;    
+    return true;
 }

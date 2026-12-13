@@ -6,32 +6,41 @@ const likeButton = document.getElementById('likeButton');
 const unlikeButton = document.getElementById('unlikeButton');
 const addCommentForm = document.getElementById('addCommentForm');
 
+function validatePostFields(form, content, mediaUrl) {
+    const contentLimit = form.elements.content.maxLength;
+    if (!content || content.length > contentLimit) {
+        return 'Post content must be between 1 and ' + contentLimit + ' characters.';
+    }
+    if (!mediaUrl) return '';
+    const mediaLimit = form.elements.mediaUrl.maxLength;
+    if (mediaUrl.length > mediaLimit) return 'Media URL must be at most ' + mediaLimit + ' characters.';
+
+    try {
+        const url = new URL(mediaUrl);
+        return ['http:', 'https:'].includes(url.protocol) ? '' : 'The media URL must use HTTP or HTTPS.';
+    } catch {
+        return 'Enter a valid media URL.';
+    }
+}
+
+async function readPostError(response) {
+    if (response.headers.get('content-type')?.includes('application/json')) {
+        const result = await response.json();
+        return result.error || 'The posts request failed.';
+    }
+    return (await response.text()) || 'The posts request failed.';
+}
+
 if (createPostForm) {
     createPostForm.addEventListener('submit', (event) => {
 
         const content = createPostForm.elements.content.value.trim();
         const mediaUrl = createPostForm.elements.mediaUrl.value.trim();
 
-        if (!content) {
+        const validationError = validatePostFields(createPostForm, content, mediaUrl);
+        if (validationError) {
             event.preventDefault();
-            alert("Post content cannot be empty.");
-            return;
-        }
-
-        if (mediaUrl) {
-            const parsedUrl = URL.parse(mediaUrl);
-
-            if (!parsedUrl) {
-                event.preventDefault();
-                alert("Please enter a valid media URL.");
-                return;
-            }
-
-            if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-                event.preventDefault();
-                alert("The media URL must be HTTP or HTTPS.");
-                return;
-            }
+            alert(validationError);
         }
     });
 }
@@ -44,24 +53,12 @@ if (editPostForm) {
         const content = editPostForm.elements.content.value.trim();
         const mediaUrl = editPostForm.elements.mediaUrl.value.trim();
 
-        if (!content) {
-            alert("Post content cannot be empty.");
+        const validationError = validatePostFields(editPostForm, content, mediaUrl);
+        if (validationError) {
+            alert(validationError);
             return;
         }
 
-        if (mediaUrl) {
-            const parsedUrl = URL.parse(mediaUrl);
-
-            if (!parsedUrl) {
-                alert("Please enter a valid media URL.");
-                return;
-            }
-
-            if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-                alert("The media URL must be HTTP or HTTPS.");
-                return;
-            }
-        }
         try {
             const updatedPost = {
                 content: content,
@@ -77,7 +74,7 @@ if (editPostForm) {
             });
 
             if (!response.ok) {
-                alert(await response.text());
+                alert(await readPostError(response));
                 return;
             }
             window.location.href = `/posts/${postId}`;
@@ -101,11 +98,11 @@ if (deleteButton) {
             });
 
             if (!response.ok) {
-                alert(await response.text());
+                alert(await readPostError(response));
                 return;
             }
 
-            window.location.href = '/';
+            window.location.href = '/posts';
         } catch (e) {
             alert(e.message);
         }
@@ -122,7 +119,7 @@ if (likeButton) {
             });
 
             if (!response.ok) {
-                alert(await response.text());
+                alert(await readPostError(response));
                 return;
             }
 
@@ -143,7 +140,7 @@ if (unlikeButton) {
             });
 
             if (!response.ok) {
-                alert(await response.text());
+                alert(await readPostError(response));
                 return;
             }
 
@@ -161,8 +158,9 @@ if (addCommentForm) {
         const postId = addCommentForm.dataset.postId;
         const content = addCommentForm.elements.content.value.trim();
 
-        if (!content) {
-            alert("Comment cannot be empty.");
+        const limit = addCommentForm.elements.content.maxLength;
+        if (!content || content.length > limit) {
+            alert('Comment content must be between 1 and ' + limit + ' characters.');
             return;
         }
 
@@ -176,10 +174,9 @@ if (addCommentForm) {
                     content: content
                 })
             });
-    
 
             if (!response.ok) {
-                alert(await response.text());
+                alert(await readPostError(response));
                 return;
             }
 

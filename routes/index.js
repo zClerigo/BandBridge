@@ -3,7 +3,7 @@ import loginRoutes, { handleLoginBodyError, logout } from './login.js';
 import registerRoutes, { handleRegistrationBodyError } from './register.js';
 
 // Posts router imported by Pratiksha Dadhania.
-import postsRouter from './posts.js';
+import postsRouter, { handlePostsError } from './posts.js';
 
 export default function configureRoutes(app) {
   app.get('/', (_req, res) => {
@@ -15,8 +15,5 @@ export default function configureRoutes(app) {
   app.use('/login', loginRoutes, handleLoginBodyError);
   app.post('/logout', logout);
 
-  app.use('/posts', postsRouter);
-
+  app.use('/posts', postsRouter, handlePostsError);
 }
-
-

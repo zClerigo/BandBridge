@@ -1,12 +1,13 @@
 {{!-- This file is implemented by Pratiksha Dadhania.--}}
 <h1>Edit Post</h1>
+<p><a href="/posts/{{post._id}}">Back to post</a> · <a href="/posts">All posts</a></p>
 
 <form id="editPostForm" method="POST" data-post-id="{{post._id}}">
     <label for="content">Post Content:</label>
-    <textarea id="content" name="content" required>{{post.content}}</textarea>
+    <textarea id="content" name="content" maxlength="{{limits.content}}" required>{{post.content}}</textarea>
 
     <label for="mediaUrl">Media URL (Optional):</label>
-    <input type="url" id="mediaUrl" name="mediaUrl" value="{{post.mediaUrl}}">
+    <input type="url" id="mediaUrl" name="mediaUrl" value="{{post.mediaUrl}}" maxlength="{{limits.mediaUrl}}">
 
     <button type="submit">Save Changes</button>
 </form>
