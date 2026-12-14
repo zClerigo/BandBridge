@@ -53,7 +53,12 @@ router.get('/', async (req, res) => {
     const markers = getMapMarkers(musicians);
     res.render('discovery', {
       title: 'Discover Musicians',
-      musicians,
+
+      // Collaboration request visibility implemented by Pratiksha Dadhania.
+      musicians: musicians.map((musicians) => ({
+        ...musicians,
+        canSendRequest: Boolean(res.locals.user && musicians._id !== res.locals.user.id)
+      })),
       showDiscoveryMap: true,
       mapData: JSON.stringify(markers),
       hasMapMarkers: markers.length > 0,

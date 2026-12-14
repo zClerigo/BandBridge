@@ -52,6 +52,10 @@
       <p><strong>Skill level:</strong> {{musicianProfile.skillLevel}}</p>
       <p><strong>Genres:</strong> {{#each musicianProfile.genres}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
       <p><strong>Collaboration goals:</strong> {{#each musicianProfile.collaborationGoals}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>
+      {{!-- Collaboration request link added by Pratiksha Dadhania --}}
+      {{#if canSendRequest}}
+        <p><a href="/collaboration-requests/new/{{_id}}">Send Request</a></p>
+      {{/if}}
     </article>
   {{else}}
     {{#if hasActiveFilters}}

@@ -17,6 +17,8 @@
       <a href="/posts">Posts</a>
       {{#if user}}
         <span>{{accountName}}</span>
+        {{!-- Collaboration Requests navigation added by Pratiksha Dadhania. --}}
+        <a href="/collaboration-requests">Collaboration Requests</a>
         <a href="/blocked-users">Blocked users</a>
         <form action="/logout" method="post">
           <button type="submit">Log out</button>
