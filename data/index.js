@@ -3,3 +3,4 @@ export * as registration from './registration.js';
 export * as authentication from './authentication.js';
 export * as userSafety from './userSafety.js';
 export * as postsData from './posts.js';
+export * as profilesData from './profiles.js';

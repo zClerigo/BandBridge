@@ -3,11 +3,20 @@ import loginRoutes, { handleLoginBodyError, logout } from './login.js';
 import registerRoutes, { handleRegistrationBodyError } from './register.js';
 import postsRouter, { handlePostsError } from './posts.js';
 import userSafetyRoutes, { handleUserSafetyRequestError, showBlockedUsers } from './userSafety.js';
+import profileRoutes from './profile.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 
 export default function configureRoutes(app) {
   app.get('/', (_req, res) => {
     res.render('home', { title: 'BandBridge' });
+  });
+
+  app.use('/profile', profileRoutes);
+
+  // STUB AUTHHH
+  app.get('/dev-login/:id', (req, res) => {
+    req.session.userId = req.params.id;
+    res.redirect('/profile');
   });
 
   app.use('/discovery', discoveryRoutes);
