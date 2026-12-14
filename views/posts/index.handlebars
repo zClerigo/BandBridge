@@ -1,0 +1,16 @@
+<h1>Posts</h1>
+
+{{#if user}}
+  <p><a href="/posts/new">Create Post</a></p>
+{{/if}}
+
+{{#each posts}}
+  <article class="post-summary">
+    <h2>{{authorName}}</h2>
+    <time datetime="{{timestamp}}">{{displayTime}}</time>
+    <p>{{content}}</p>
+    <a href="/posts/{{_id}}">View post by {{authorName}}</a>
+  </article>
+{{else}}
+  <p>No posts yet.</p>
+{{/each}}

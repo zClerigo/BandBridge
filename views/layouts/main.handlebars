@@ -4,10 +4,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{title}}</title>
+    {{#if showDiscoveryMap}}
+      <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+      <script src="/vendor/leaflet/leaflet.js" defer></script>
+      <script src="/public/js/discovery.js" defer></script>
+    {{/if}}
     <link rel="stylesheet" href="/public/css/main.css">
     <script src="/public/js/main.js" defer></script>
   </head>
   <body>
+    <nav class="account-nav" aria-label="Account">
+      <a href="/posts">Posts</a>
+      {{#if user}}
+        <span>{{accountName}}</span>
+        <a href="/blocked-users">Blocked users</a>
+        <form action="/logout" method="post">
+          <button type="submit">Log out</button>
+        </form>
+      {{else}}
+        <a href="/register">Register</a>
+        <a href="/login">Log in</a>
+      {{/if}}
+    </nav>
     <main>
       {{{body}}}
     </main>

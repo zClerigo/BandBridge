@@ -1,0 +1,65 @@
+<h1>Discover Musicians</h1>
+<p>Meet musicians from nearby New Jersey communities and see what they’d like to work on.</p>
+
+<section class="discovery-placeholder" aria-labelledby="discovery-filters">
+  <h2 id="discovery-filters">Filters</h2>
+  <form action="/discovery" method="get" class="discovery-filter-form">
+    <label>
+      Instrument
+      <input type="text" name="instrument" value="{{filters.instrument}}">
+    </label>
+    <label>
+      Genre
+      <input type="text" name="genre" value="{{filters.genre}}">
+    </label>
+    <label>
+      Skill Level
+      <select name="skillLevel">
+        <option value="">Any</option>
+        {{#each skillLevels}}
+          <option value="{{label}}"{{#if selected}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    <label>
+      City
+      <input type="text" name="city" value="{{filters.city}}">
+    </label>
+    <div class="discovery-filter-actions">
+      <button type="submit">Filter Musicians</button>
+      <a href="/discovery">Clear Filters</a>
+    </div>
+  </form>
+</section>
+
+<section class="discovery-placeholder">
+  <h2 id="discovery-map-heading">Map</h2>
+  <div id="discovery-map" role="region" aria-labelledby="discovery-map-heading" data-musicians="{{mapData}}"></div>
+  {{#unless hasMapMarkers}}
+    <p>None of the musicians in these results have a location on the map.</p>
+  {{/unless}}
+  <noscript><p>Enable JavaScript to use the map.</p></noscript>
+</section>
+
+<section aria-labelledby="discovery-results">
+  <h2 id="discovery-results">Musician Results</h2>
+  {{#each musicians}}
+    <article class="musician-card">
+      <h3>{{firstName}} {{lastName}}</h3>
+      <p>{{location.city}}, {{location.state}}</p>
+      <p>{{musicianProfile.bio}}</p>
+      <p><strong>Instruments:</strong> {{#each musicianProfile.instruments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+      <p><strong>Skill level:</strong> {{musicianProfile.skillLevel}}</p>
+      <p><strong>Genres:</strong> {{#each musicianProfile.genres}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+      <p><strong>Collaboration goals:</strong> {{#each musicianProfile.collaborationGoals}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>
+    </article>
+  {{else}}
+    {{#if hasActiveFilters}}
+      <p>No musicians match your filters.</p>
+    {{else}}
+      <p>No musicians are listed yet.</p>
+    {{/if}}
+  {{/each}}
+</section>
+
+<p><a href="/">Back to home</a></p>

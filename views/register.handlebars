@@ -1,0 +1,37 @@
+<h1>Create a BandBridge account</h1>
+
+{{#if registered}}
+  <p role="status">Your account was created successfully.</p>
+{{/if}}
+{{#if errorMessage}}
+  <p role="alert">{{errorMessage}}</p>
+{{/if}}
+
+<form id="registration-form" class="registration-form" action="/register" method="post">
+  <label for="register-first-name">First name</label>
+  <input id="register-first-name" name="firstName" value="{{form.firstName}}" autocomplete="given-name" maxlength="60" required>
+
+  <label for="register-last-name">Last name</label>
+  <input id="register-last-name" name="lastName" value="{{form.lastName}}" autocomplete="family-name" maxlength="60" required>
+
+  <label for="register-email">Email</label>
+  <input id="register-email" name="email" type="email" value="{{form.email}}" autocomplete="email" maxlength="254" required>
+
+  <label for="register-password">Password</label>
+  <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="register-password-hint" required>
+  <small id="register-password-hint">Use at least 8 characters and at most 72 bytes.</small>
+
+  <label for="register-confirm-password">Confirm password</label>
+  <input id="register-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+
+  <label for="register-city">City</label>
+  <input id="register-city" name="city" value="{{form.city}}" autocomplete="address-level2" maxlength="100" required>
+
+  <label for="register-state">State (two-letter abbreviation)</label>
+  <input id="register-state" name="state" value="{{form.state}}" autocomplete="address-level1" maxlength="2" pattern="[A-Za-z]{2}" required>
+
+  <button type="submit">Create account</button>
+</form>
+
+<p><a href="/">Back to home</a></p>
+<script src="/public/js/register.js" defer></script>
