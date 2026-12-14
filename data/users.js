@@ -28,6 +28,12 @@ export async function createUser(firstName, lastName, email, hashedPassword) {
       collaborationGoals: [],
       favorites: { albums: [], songs: [], artists: [] }
     },
+    matchingPreferences: {
+      preferredInstruments: [],
+      preferredGenres: [],
+      preferredSkillLevels: [],
+      preferredCities: []
+    },
     createdAt: now,
     updatedAt: now
   });
@@ -44,11 +50,18 @@ export async function getUserById(id) {
   return user;
 }
 
-export async function updateProfile(id, location, profile) {
+export async function updateProfile(id, location, profile, matchingPreferences) {
   const col = await users();
   const result = await col.updateOne(
     { _id: validateObjectId(id, 'User id') },
-    { $set: { location: location, musicianProfile: profile, updatedAt: new Date() } }
+    {
+      $set: {
+        location: location,
+        musicianProfile: profile,
+        matchingPreferences: matchingPreferences,
+        updatedAt: new Date()
+      }
+    }
   );
   if (result.matchedCount === 0) throw 'User not found.';
 }

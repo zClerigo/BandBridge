@@ -1,2 +1,2 @@
-// Export feature data modules here as the team adds them.
-export {};
+export * as usersData from './users.js';
+export * as postsData from './posts.js';

@@ -50,7 +50,13 @@ function parseAvailability(body) {
   return result;
 }
 
-// Builds { location, profile } from the submitted form, throwing a string if invalid.
+// Users created before matching preferences existed won't have this field.
+function getMatchingPreferences(user) {
+  if (user.matchingPreferences) return user.matchingPreferences;
+  return { preferredInstruments: [], preferredGenres: [], preferredSkillLevels: [], preferredCities: [] };
+}
+
+// Builds { location, profile, matchingPreferences } from the submitted form, throwing a string if invalid.
 function parseProfileForm(body) {
   const skillLevel = optionalString(body.skillLevel, 'Skill level', 20);
   if (skillLevel !== '' && !SKILL_LEVELS.includes(skillLevel)) {
@@ -77,7 +83,17 @@ function parseProfileForm(body) {
       artists: parseList(body.favArtists, '\n', 5)
     }
   };
-  return { location: location, profile: profile };
+  const preferredSkillLevels = [];
+  for (let i = 0; i < SKILL_LEVELS.length; i++) {
+    if (body['prefSkill_' + SKILL_LEVELS[i]]) preferredSkillLevels.push(SKILL_LEVELS[i]);
+  }
+  const matchingPreferences = {
+    preferredInstruments: parseList(body.prefInstruments),
+    preferredGenres: parseList(body.prefGenres),
+    preferredSkillLevels: preferredSkillLevels,
+    preferredCities: parseList(body.prefCities)
+  };
+  return { location: location, profile: profile, matchingPreferences: matchingPreferences };
 }
 
 
@@ -93,11 +109,17 @@ router.get('/edit', requireLogin, async (req, res) => {
     for (let i = 0; i < SKILL_LEVELS.length; i++) {
       skillOptions.push({ level: SKILL_LEVELS[i], selected: SKILL_LEVELS[i] === p.skillLevel });
     }
+    const m = getMatchingPreferences(user);
+    const prefSkillOptions = [];
+    for (let i = 0; i < SKILL_LEVELS.length; i++) {
+      prefSkillOptions.push({ level: SKILL_LEVELS[i], checked: m.preferredSkillLevels.includes(SKILL_LEVELS[i]) });
+    }
     res.render('editProfile', {
       title: 'Edit profile',
       user: user,
       p: p,
       skillOptions: skillOptions,
+      prefSkillOptions: prefSkillOptions,
       days: availabilityRows(p.availability),
       lists: {
         instruments: p.instruments.join(', '),
@@ -107,7 +129,10 @@ router.get('/edit', requireLogin, async (req, res) => {
         collaborationGoals: p.collaborationGoals.join(', '),
         favAlbums: p.favorites.albums.join('\n'),
         favSongs: p.favorites.songs.join('\n'),
-        favArtists: p.favorites.artists.join('\n')
+        favArtists: p.favorites.artists.join('\n'),
+        prefInstruments: m.preferredInstruments.join(', '),
+        prefGenres: m.preferredGenres.join(', '),
+        prefCities: m.preferredCities.join(', ')
       }
     });
   } catch (e) {
@@ -118,7 +143,7 @@ router.get('/edit', requireLogin, async (req, res) => {
 router.post('/edit', requireLogin, async (req, res) => {
   try {
     const form = parseProfileForm(req.body);
-    await usersData.updateProfile(req.session.userId, form.location, form.profile);
+    await usersData.updateProfile(req.session.userId, form.location, form.profile, form.matchingPreferences);
     res.redirect('/profile');
   } catch (e) {
     fail(res, 400, e);
@@ -188,6 +213,7 @@ router.get('/:id', async (req, res) => {
       user: user,
       p: p,
       posts: posts,
+      m: getMatchingPreferences(user),
       isOwner: !!req.session.userId && user._id.toString() === req.session.userId.toString(),
       hasFavorites: fav.albums.length > 0 || fav.songs.length > 0 || fav.artists.length > 0,
       availabilitySummary: availabilitySummary
