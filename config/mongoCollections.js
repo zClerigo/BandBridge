@@ -8,3 +8,4 @@ export function getCollection(name) {
 }
 
 export const users = getCollection('users');
+export const reports = getCollection('reports');
