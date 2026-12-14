@@ -11,11 +11,15 @@
     {{/each}}
   </ol>
 {{else}}
-  <p>No messages yet. Start the conversation below.</p>
+  <p>No messages yet.{{#if canSend}} Start the conversation below.{{/if}}</p>
 {{/if}}
 
-<form class="message-form" action="/messages/{{otherUser.id}}" method="post">
-  <label for="message-content">Message</label>
-  <textarea id="message-content" name="content" rows="4" maxlength="{{maxMessageLength}}" required></textarea>
-  <button type="submit">Send message</button>
-</form>
+{{#if canSend}}
+  <form class="message-form" action="/messages/{{otherUser.id}}" method="post">
+    <label for="message-content">Message</label>
+    <textarea id="message-content" name="content" rows="4" maxlength="{{maxMessageLength}}" required></textarea>
+    <button type="submit">Send message</button>
+  </form>
+{{else}}
+  <p>{{unavailableMessage}}</p>
+{{/if}}

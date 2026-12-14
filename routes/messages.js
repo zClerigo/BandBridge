@@ -38,10 +38,12 @@ router.get('/', async (req, res) => {
 router.get('/:userId', async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const { otherUser, messages } = await messaging.getConversation(userId, req.params.userId);
+    const { otherUser, messages, canSend } = await messaging.getConversation(userId, req.params.userId);
     res.render('messages/conversation', {
       title: `Conversation with ${otherUser.name}`,
       otherUser,
+      canSend,
+      unavailableMessage: messaging.messagingUnavailableMessage,
       maxMessageLength: messaging.maxMessageLength,
       messages: messages.map((message) => ({
         content: message.content,

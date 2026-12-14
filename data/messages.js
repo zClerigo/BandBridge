@@ -1,7 +1,10 @@
 import { ObjectId } from 'mongodb';
 import { messages, users } from '../config/mongoCollections.js';
+import { runForContactPair } from './contactPairQueue.js';
+import { isBlockedBetween } from './userSafety.js';
 
 export const maxMessageLength = 2000;
+export const messagingUnavailableMessage = 'Messaging is unavailable between these accounts.';
 
 const userProjection = { _id: 1, firstName: 1, lastName: 1 };
 const messageProjection = { _id: 1, senderId: 1, recipientId: 1, content: 1, createdAt: 1 };
@@ -35,16 +38,19 @@ function publicMessage(message) {
   };
 }
 
-async function getParticipants(userId, otherUserId) {
+function parseParticipants(userId, otherUserId) {
   const ownId = parseUserId(userId);
   const otherId = parseUserId(otherUserId);
   if (ownId.equals(otherId)) throw new MessagingError(400, 'You cannot message yourself.');
+  return { ownId, otherId };
+}
 
+async function findOtherUser(ownId, otherId) {
   const collection = await users();
   const participants = await collection.find({ _id: { $in: [ownId, otherId] } }, { projection: userProjection }).toArray();
   if (participants.length !== 2) throw new MessagingError(404, 'The conversation participant was not found.');
 
-  return { ownId, otherId, otherUser: participants.find((user) => user._id.equals(otherId)) };
+  return participants.find((user) => user._id.equals(otherId));
 }
 
 export async function sendMessage(senderId, recipientId, content) {
@@ -53,22 +59,32 @@ export async function sendMessage(senderId, recipientId, content) {
     throw new MessagingError(400, `Enter a message between 1 and ${maxMessageLength} characters.`);
   }
 
-  const { ownId, otherId } = await getParticipants(senderId, recipientId);
-  // Apply any future blocking policy to this verified pair before inserting.
-  const message = { senderId: ownId, recipientId: otherId, content: text, createdAt: new Date() };
-  const collection = await messages();
-  const { insertedId } = await collection.insertOne(message);
-  return publicMessage({ ...message, _id: insertedId });
+  const { ownId, otherId } = parseParticipants(senderId, recipientId);
+  return runForContactPair(ownId, otherId, async () => {
+    await findOtherUser(ownId, otherId);
+    const collection = await messages();
+    if (await isBlockedBetween(ownId.toHexString(), otherId.toHexString())) {
+      throw new MessagingError(403, messagingUnavailableMessage);
+    }
+
+    const message = { senderId: ownId, recipientId: otherId, content: text, createdAt: new Date() };
+    const { insertedId } = await collection.insertOne(message);
+    return publicMessage({ ...message, _id: insertedId });
+  });
 }
 
 export async function getConversation(userId, otherUserId) {
-  const { ownId, otherId, otherUser } = await getParticipants(userId, otherUserId);
+  const { ownId, otherId } = parseParticipants(userId, otherUserId);
+  const otherUser = await findOtherUser(ownId, otherId);
   const collection = await messages();
-  const history = await collection.find({
-    $or: [{ senderId: ownId, recipientId: otherId }, { senderId: otherId, recipientId: ownId }]
-  }, { projection: messageProjection }).sort({ createdAt: 1, _id: 1 }).toArray();
+  const [history, blocked] = await Promise.all([
+    collection.find({
+      $or: [{ senderId: ownId, recipientId: otherId }, { senderId: otherId, recipientId: ownId }]
+    }, { projection: messageProjection }).sort({ createdAt: 1, _id: 1 }).toArray(),
+    isBlockedBetween(ownId.toHexString(), otherId.toHexString())
+  ]);
 
-  return { otherUser: publicUser(otherUser), messages: history.map(publicMessage) };
+  return { otherUser: publicUser(otherUser), messages: history.map(publicMessage), canSend: !blocked };
 }
 
 export async function getConversationsForUser(userId) {

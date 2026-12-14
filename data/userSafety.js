@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { reports, users } from '../config/mongoCollections.js';
+import { runForContactPair } from './contactPairQueue.js';
 import { findPostAuthorName, findPostById, PostError } from './posts.js';
 
 export const maxReportReasonLength = 120;
@@ -45,9 +46,11 @@ function validateTargetIds(currentUserId, targetUserId, selfMessage) {
 
 async function updateBlock(currentUserId, targetUserId, operation) {
   const { actorId, targetId } = validateTargetIds(currentUserId, targetUserId, 'You cannot block or unblock yourself.');
-  const { collection } = await findParticipants(actorId, targetId);
-  const result = await collection.updateOne({ _id: actorId }, { [operation]: { blockedUsers: targetId } });
-  if (!result.matchedCount) throw new UserSafetyError(404, 'The user was not found.');
+  return runForContactPair(actorId, targetId, async () => {
+    const { collection } = await findParticipants(actorId, targetId);
+    const result = await collection.updateOne({ _id: actorId }, { [operation]: { blockedUsers: targetId } });
+    if (!result.matchedCount) throw new UserSafetyError(404, 'The user was not found.');
+  });
 }
 
 export function blockUser(currentUserId, targetUserId) {
@@ -77,10 +80,29 @@ export async function isBlockedBetween(userAId, userBId) {
   if (aId.equals(bId)) return false;
 
   const { actor, target } = await findParticipants(aId, bId, { blockedUsers: 1 });
-  return [actor, target].some((account) => {
-    const otherId = account._id.equals(aId) ? bId : aId;
+  return accountsHaveBlock(actor, target);
+}
+
+function accountsHaveBlock(a, b) {
+  return [a, b].some((account) => {
+    const otherId = account === a ? b._id : a._id;
     return Array.isArray(account.blockedUsers) && account.blockedUsers.some((blockedId) => otherId.equals(blockedId));
   });
+}
+
+export async function getUnblockedContactIds(currentUserId, candidateIds) {
+  if (!candidateIds.length) return new Set();
+
+  const actorId = parseUserId(currentUserId);
+  const targetIds = candidateIds.map(parseUserId);
+  const collection = await users();
+  const accounts = await collection.find({ _id: { $in: [actorId, ...targetIds] } }, { projection: { blockedUsers: 1 } }).toArray();
+  const actor = accounts.find((account) => account._id.equals(actorId));
+  if (!actor) return new Set();
+
+  return new Set(accounts
+    .filter((account) => !account._id.equals(actorId) && !accountsHaveBlock(actor, account))
+    .map((account) => account._id.toHexString()));
 }
 
 export async function getReportTarget(currentUserId, targetUserId) {
