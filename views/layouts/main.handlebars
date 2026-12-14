@@ -14,8 +14,10 @@
   </head>
   <body>
     <nav class="account-nav" aria-label="Account">
+      <a href="/posts">Posts</a>
       {{#if user}}
         <span>{{accountName}}</span>
+        <a href="/blocked-users">Blocked users</a>
         <form action="/logout" method="post">
           <button type="submit">Log out</button>
         </form>
