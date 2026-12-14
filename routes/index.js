@@ -12,13 +12,6 @@ export default function configureRoutes(app) {
   });
 
   app.use('/profile', profileRoutes);
-
-  // STUB AUTHHH
-  app.get('/dev-login/:id', (req, res) => {
-    req.session.userId = req.params.id;
-    res.redirect('/profile');
-  });
-
   app.use('/discovery', discoveryRoutes);
   app.use('/register', registerRoutes, handleRegistrationBodyError);
   app.use('/login', loginRoutes, handleLoginBodyError);
