@@ -1,0 +1,44 @@
+import { getCollection } from '../config/mongoCollections.js';
+import { validateObjectId } from '../helpers.js';
+
+const users = getCollection('users');
+
+export const SKILL_LEVELS = ['Beginner', 'Intermediate', 'Professional'];
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+export async function getUserById(id) {
+  const col = await users();
+  const user = await col.findOne(
+    { _id: validateObjectId(id, 'User id') },
+    { projection: { hashedPassword: 0, email: 0 } }
+  );
+  if (!user) throw 'User not found.';
+  return user;
+}
+
+export async function updateProfile(id, city, state, profile, matchingPreferences) {
+  const col = await users();
+  const result = await col.updateOne(
+    { _id: validateObjectId(id, 'User id') },
+    {
+      $set: {
+        'location.city': city,
+        'location.state': state,
+        'musicianProfile.profilePicture': profile.profilePicture,
+        'musicianProfile.bio': profile.bio,
+        'musicianProfile.instruments': profile.instruments,
+        'musicianProfile.skillLevel': profile.skillLevel,
+        'musicianProfile.genres': profile.genres,
+        'musicianProfile.interests': profile.interests,
+        'musicianProfile.equipment': profile.equipment,
+        'musicianProfile.availability': profile.availability,
+        'musicianProfile.availabilityNotes': profile.availabilityNotes,
+        'musicianProfile.collaborationGoals': profile.collaborationGoals,
+        'musicianProfile.favorites': profile.favorites,
+        matchingPreferences: matchingPreferences,
+        updatedAt: new Date()
+      }
+    }
+  );
+  if (result.matchedCount === 0) throw 'User not found.';
+}
