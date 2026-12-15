@@ -1,0 +1,39 @@
+{{!-- This file is implemented by Pratiksha Dadhania.--}}
+<h1>Create a Band</h1>
+
+<form action="/bands" method="post" class="band-form">
+    <div>
+        <label for="bandName">Band Name</label>
+        <input type="text" id="bandName" name="name" maxlength="100" required>
+    </div>
+
+    <div>
+        <label for="bandDescription">Description</label>
+        <textarea id="bandDescription" name="description" maxlength="2000" required></textarea>
+    </div>
+
+    <div>
+        <label for="bandGenres">Genres (separated by commas)</label>
+        <input type="text" id="bandGenres" name="genres" required>
+    </div>
+
+    <div>
+        <label for="bandCity">City</label>
+        <input type="text" id="bandCity" name="city" maxlength="100" required>
+    </div>
+
+    <div>
+        <label for="bandState">State (two-letter abbreviation)</label>
+        <input type="text" id="bandState" name="state" maxlength="2" required>
+    </div>
+
+    <div>
+        <label for="memberRole">Your Role in the Band</label>
+        <input type="text" id="memberRole" name="role" maxlength="100" required>
+    </div>
+
+    <button type="submit">Create Band</button>
+
+</form>
+
+<p><a href="/bands">Back to Bands</a></p>
