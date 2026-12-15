@@ -5,3 +5,4 @@ export * as messaging from './messages.js';
 export * as userSafety from './userSafety.js';
 export * as postsData from './posts.js';
 export * as profilesData from './profiles.js';
+export * as jamSessionsData from './jamSessions.js';
