@@ -430,6 +430,20 @@ export async function updateCollaborationRequestStatus(
     );
 
     if (!updatedRequest) {
+        const finalizedRequest = await requestCollection.findOne({
+            _id: requestId,
+            recipientId: recipientId,
+            status: {
+                $in: ["accepted", "declined"]
+            }
+        });
+
+        if (finalizedRequest) {
+            throw new Error("This collaboration request has already been finalized.");
+        }
+    }
+
+    if (!updatedRequest) {
         throw new Error("Request not found, already finalized, or you do not have permission to respond.");
     }
 
@@ -479,7 +493,7 @@ export async function provideAdditionalInformation(
     return updatedRequest;
 }
 
-export async function getRequestUserName(userId) {
+export async function getRequestUserName(userId, requireExisting = false) {
     userId = validateId(userId, "User ID");
 
     const userCollection = await users();
@@ -494,6 +508,10 @@ export async function getRequestUserName(userId) {
             }
         }
     );
+
+    if (!user && requireExisting) {
+        throw new Error("Unable to find the recipient.");
+    }
 
     if (!user) {
         return "Unknown musician";

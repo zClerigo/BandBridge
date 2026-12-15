@@ -16,6 +16,14 @@ let availabilityCount = 0;
 
 if (addAvailabilityButton && availabilityContainer) {
     addAvailabilityButton.addEventListener("click", () => {
+
+        if (availabilityContainer.querySelectorAll(".availability-slot").length >= 21) {
+            requestError.textContent = "A maximum of 21 availability slots is allowed.";
+            return;
+        }
+
+        requestError.textContent = "";
+
         availabilityCount++;
 
         const newSlot = availabilityContainer.querySelector(".availability-slot").cloneNode(true);
@@ -48,6 +56,30 @@ if (addAvailabilityButton && availabilityContainer) {
         newSlot.appendChild(removeAvailabilityButton);
         availabilityContainer.appendChild(newSlot);
     });
+}
+
+async function readRequestResponse(response, fallbackMessage) {
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error(fallbackMessage);
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : fallbackMessage
+        );
+    }
+
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+        throw new Error(fallbackMessage);
+    }
+
+    return result;
 }
 
 function collectRequestData() {
@@ -161,15 +193,19 @@ if (createRequestForm) {
             const response = await fetch("/collaboration-requests", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
                 },
                 body: JSON.stringify(requestData)
             });
 
-            const result = await response.json();
+            const result = await readRequestResponse(
+                response,
+                "Unable to send collaboration request."
+            );
 
-            if (!response.ok) {
-                throw new Error(result.error || "Unable to send collaboration request.");
+            if (typeof result._id !== "string" || !result._id) {
+                throw new Error("Unable to send collaboration request.");
             }
 
             window.location.href = `/collaboration-requests/${result._id}`;
@@ -195,7 +231,8 @@ async function updateRequestStatus(status, question = "") {
         const response = await fetch(`/collaboration-requests/${requestId}/status`, {
             method: "PATCH",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Accept": "application/json"
             },
             body: JSON.stringify({
                 status: status,
@@ -203,11 +240,11 @@ async function updateRequestStatus(status, question = "") {
             })
         });
 
-        const result = await response.json();
+        await readRequestResponse(
+            response,
+            "Unable to update request status."
+        );
 
-        if (!response.ok) {
-            throw new Error(result.error || "Unable to update request status.");
-        }
         window.location.reload();
 
     } catch (e) {
@@ -276,18 +313,18 @@ if (additionalInformationForm) {
             const response = await fetch(`/collaboration-requests/${requestId}/additional-information`, {
                 method: "PATCH",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
                 },
                 body: JSON.stringify({
                     additionalInformation: additionalInformation
                 })
             });
 
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Unable to submit additional information.");
-            }
+            await readRequestResponse(
+                response,
+                "Unable to submit additional information."
+            );
 
             window.location.reload();
         } catch (e) {

@@ -112,6 +112,12 @@ function handleRequestError(res, e) {
         return res.status(409).json({ error: message });
     }
 
+    if (message === "This collaboration request has already been finalized.") {
+        return res.status(409).json({ error: message });
+    }
+
+
+
     if (
         message === "Request not found or you do not have permission to view it." ||
         message === "Request not found, already finalized, or you do not have permission to respond." ||
@@ -247,7 +253,7 @@ router.get('/new/:recipientId', async (req, res) => {
         }
 
         const recipientName = await collaborationRequestsData.getRequestUserName(
-            recipientId
+            recipientId, true
         );
 
         return res.render('collaborationRequests/createRequest', {
@@ -406,5 +412,21 @@ router.patch('/:requestId/additional-information', async (req, res) => {
         return handleRequestError(res, e);
     }
 });
+
+export function handleCollaborationRequestBodyError(error, req, res, next) {
+    if (error.type === "entity.parse.failed") {
+        return res.status(400).json({
+            error: "Invalid request body."
+        });
+    }
+
+    if (error.type === "entity.too.large") {
+        return res.status(413).json({
+            error: "Request body is too large."
+        });
+    }
+
+    next(error);
+}
 
 export default router;

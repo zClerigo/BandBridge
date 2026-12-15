@@ -73,7 +73,7 @@
     {{/if}}
 
     {{#if canProvideInformation}}
-        <form id="additionalInformationForm" data-request-id="{{request._id}}">
+        <form id="additionalInformationForm" method="POST" data-request-id="{{request._id}}">
             <label for="additionalInformation">Provide Additional Information</label>
 
             <textarea id="additionalInformation" name="additionalInformation" maxlength="1000" required></textarea>
