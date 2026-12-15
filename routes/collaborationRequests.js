@@ -127,6 +127,17 @@ function handleRequestError(res, e) {
     }
 
     const validationMessages = [
+        "Invalid collaboration type.",
+        "A maximum of 10 genres is allowed.",
+        "Each genre cannot exceed 50 characters.",
+        "Duplicate genres are not allowed.",
+        "Instrument cannot exceed 100 characters.",
+        "Invalid skill level.",
+        "City cannot exceed 100 characters.",
+        "Invalid US state abbreviation.",
+        "A maximum of 21 availability slots is allowed.",
+        "Duplicate or overlapping availability slots are not allowed.",
+        "Message cannot exceed 1000 characters.",
         "You cannot send a collaboration request to yourself.",
         "At least one genre is required.",
         "Role information is required.",

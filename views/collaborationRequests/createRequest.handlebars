@@ -23,12 +23,12 @@
 
         <input type="text" id="genres" name="genres"
             placeholder="Rock, Jazz, Indie" required>
-        <p>Separate multiple genres with commas.</p>
+        <p>Separate multiple genres with commas. Maximum 10 genres, with 50 characters per genre.</p>
 
         <fieldset>
             <legend>Role Needed</legend>
             <label for="instrument">Instrument</label>
-            <input type="text" id="instrument" name="instrument" required>
+            <input type="text" id="instrument" name="instrument" maxlength="100" required>
 
             <label for="skillLevel">Skill Level</label>
 
@@ -44,14 +44,15 @@
             <legend>Location</legend>
 
             <label for="city">City</label>
-            <input type="text" id="city" name="city" required>
+            <input type="text" id="city" name="city" maxlength="100" required>
 
             <label for="state">State</label>
-            <input type="text" id="state" name="state" required>
+            <input type="text" id="state" name="state" maxlength="2" placeholder="NJ" required>
         </fieldset>
 
         <fieldset>
             <legend>Availability</legend>
+            <p>You can add up to 21 non-overlapping availability slots.</p>
 
             <div id="availabilityContainer">
                 <div class="availability-slot">
@@ -83,7 +84,7 @@
         </fieldset>
 
         <label for="message">Message (Optional):</label>
-        <textarea id="message" name="message" rows="5"></textarea>
+        <textarea id="message" name="message" rows="5" maxlength="1000"></textarea>
 
         <p id="requestError" role="alert"></p>
 

@@ -71,10 +71,34 @@ export async function createCollaborationRequest(
         collaborationType, "Collaboration type"
     );
 
+    const validCollaborationTypes = [
+        "Jam Session",
+        "Rehearsal",
+        "Band Formation",
+        "Recording",
+        "Other"
+    ];
+
+    if (!validCollaborationTypes.includes(collaborationType)) {
+        throw new Error("Invalid collaboration type.");
+    }
+
     if (!Array.isArray(genres) || genres.length === 0) {
         throw new Error("At least one genre is required.");
     }
+
+    if (genres.length > 10) {
+        throw new Error("A maximum of 10 genres is allowed.");
+    }
     genres = genres.map((genre) => validateString(genre, "Genre"));
+
+    if (genres.some(genre => genre.length > 50)) {
+        throw new Error("Each genre cannot exceed 50 characters.");
+    }
+
+    if (new Set(genres.map(genre => genre.toLowerCase())).size !== genres.length) {
+        throw new Error("Duplicate genres are not allowed.");
+    }
 
     if (!roleNeeded) {
         throw new Error("Role information is required.");
@@ -93,6 +117,20 @@ export async function createCollaborationRequest(
         skillLevel: validateString(roleNeeded.skillLevel, "Skill level")
     };
 
+    if (roleNeeded.instrument.length > 100) {
+        throw new Error("Instrument cannot exceed 100 characters.");
+    }
+
+    const validSkillLevels = [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+    ];
+
+    if (!validSkillLevels.includes(roleNeeded.skillLevel)) {
+        throw new Error("Invalid skill level.");
+    }
+
     if (!location) {
         throw new Error("Location information is required.");
     }
@@ -107,11 +145,27 @@ export async function createCollaborationRequest(
 
     location = {
         city: validateString(location.city, "City"),
-        state: validateString(location.state, "State")
+        state: validateString(location.state, "State").toUpperCase()
     };
+
+    if (location.city.length > 100) {
+        throw new Error("City cannot exceed 100 characters.");
+    }
+
+    const validStateCodes = new Set(
+        "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ")
+    );
+
+    if (!validStateCodes.has(location.state)) {
+        throw new Error("Invalid US state abbreviation.");
+    }
 
     if (!Array.isArray(availability) || availability.length === 0) {
         throw new Error("At least one availability time is required.");
+    }
+
+    if (availability.length > 21) {
+        throw new Error("A maximum of 21 availability slots is allowed.");
     }
 
     const validDays = [
@@ -161,6 +215,14 @@ export async function createCollaborationRequest(
             throw new Error("End time must be after the start time.");
         }
 
+        if (validateAvailability.some(existingSlot =>
+            existingSlot.day === day &&
+            startTime < existingSlot.endTime &&
+            endTime > existingSlot.startTime
+        )) {
+            throw new Error("Duplicate or overlapping availability slots are not allowed.");
+        }
+
         validateAvailability.push({
             day: day,
             startTime: startTime,
@@ -173,6 +235,10 @@ export async function createCollaborationRequest(
         throw new Error("The message must be a string.");
     }
     message = message.trim();
+
+    if (message.length > 1000) {
+        throw new Error("Message cannot exceed 1000 characters.");
+    }
 
     const userCollection = await users();
 
