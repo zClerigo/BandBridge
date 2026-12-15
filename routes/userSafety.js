@@ -30,10 +30,13 @@ function renderReport(res, status, target, rootPath, values = {}) {
   });
 }
 
-function manageBlock(action) {
+function manageBlock(action, blockStatus) {
   return async (req, res) => {
     try {
       await action(req.session.user.id, req.params.userId);
+      if (req.body?.returnTo === 'profile') {
+        return res.redirect(303, `/profile/${req.params.userId}?blockStatus=${blockStatus}`);
+      }
       return res.redirect(303, '/blocked-users');
     } catch (error) {
       return renderError(res, error);
@@ -41,8 +44,8 @@ function manageBlock(action) {
   };
 }
 
-router.post('/:userId/block', requireAuthentication, manageBlock(userSafety.blockUser));
-router.post('/:userId/unblock', requireAuthentication, manageBlock(userSafety.unblockUser));
+router.post('/:userId/block', requireAuthentication, manageBlock(userSafety.blockUser, 'blocked'));
+router.post('/:userId/unblock', requireAuthentication, manageBlock(userSafety.unblockUser, 'unblocked'));
 
 function registerReportRoutes(reportRouter, { rootPath, getTarget, submit }) {
   reportRouter.get('/:targetId/report', requireAuthentication, async (req, res) => {

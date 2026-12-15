@@ -2,6 +2,7 @@
   const container = document.querySelector('#discovery-map');
   const leaflet = window.L;
   if (!container || !leaflet) return;
+  const objectIdPattern = /^[\da-f]{24}$/i;
 
   function readMarkers(value) {
     let markers;
@@ -42,6 +43,15 @@
       const line = document.createElement('div');
       line.textContent = detail;
       popup.append(line);
+    }
+
+    if (typeof musician.id === 'string' && objectIdPattern.test(musician.id)) {
+      const actions = document.createElement('div');
+      const profileLink = document.createElement('a');
+      profileLink.href = `/profile/${musician.id}`;
+      profileLink.textContent = 'View Profile';
+      actions.append(profileLink);
+      popup.append(actions);
     }
 
     leaflet.marker(position, { alt: musician.name }).bindPopup(popup).addTo(map);
