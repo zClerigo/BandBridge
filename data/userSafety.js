@@ -73,21 +73,27 @@ export async function getBlockedUsers(currentUserId) {
   return blocked.map(publicUser);
 }
 
-// Messaging and collaboration requests should check this before allowing contact.
-export async function isBlockedBetween(userAId, userBId) {
-  const aId = parseUserId(userAId);
-  const bId = parseUserId(userBId);
-  if (aId.equals(bId)) return false;
+export async function getBlockState(currentUserId, targetUserId) {
+  const actorId = parseUserId(currentUserId);
+  const targetId = parseUserId(targetUserId);
+  if (actorId.equals(targetId)) return { hasBlocked: false, isBlocked: false };
 
-  const { actor, target } = await findParticipants(aId, bId, { blockedUsers: 1 });
-  return accountsHaveBlock(actor, target);
+  const { actor, target } = await findParticipants(actorId, targetId, { blockedUsers: 1 });
+  return blockState(actor, target);
 }
 
-function accountsHaveBlock(a, b) {
-  return [a, b].some((account) => {
-    const otherId = account === a ? b._id : a._id;
-    return Array.isArray(account.blockedUsers) && account.blockedUsers.some((blockedId) => otherId.equals(blockedId));
-  });
+export async function isBlockedBetween(userAId, userBId) {
+  const { isBlocked } = await getBlockState(userAId, userBId);
+  return isBlocked;
+}
+
+function hasBlockedUser(account, otherId) {
+  return Array.isArray(account.blockedUsers) && account.blockedUsers.some((blockedId) => otherId.equals(blockedId));
+}
+
+function blockState(actor, target) {
+  const hasBlocked = hasBlockedUser(actor, target._id);
+  return { hasBlocked, isBlocked: hasBlocked || hasBlockedUser(target, actor._id) };
 }
 
 export async function getUnblockedContactIds(currentUserId, candidateIds) {
@@ -101,7 +107,7 @@ export async function getUnblockedContactIds(currentUserId, candidateIds) {
   if (!actor) return new Set();
 
   return new Set(accounts
-    .filter((account) => !account._id.equals(actorId) && !accountsHaveBlock(actor, account))
+    .filter((account) => !account._id.equals(actorId) && !blockState(actor, account).isBlocked)
     .map((account) => account._id.toHexString()));
 }
 

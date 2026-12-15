@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { profilesData, postsData } from '../data/index.js';
+import { profilesData, postsData, userSafety } from '../data/index.js';
 import { SKILL_LEVELS, DAYS } from '../data/profiles.js';
 import { optionalString, optionalUrl, parseList } from '../helpers.js';
 import { requireAuthentication } from '../middleware/authentication.js';
@@ -212,7 +212,19 @@ router.get('/:id', async (req, res) => {
     if (hasWeekday && hasWeekend) availabilitySummary = 'Weekdays & Weekends';
     else if (hasWeekday) availabilitySummary = 'Weekdays';
     else if (hasWeekend) availabilitySummary = 'Weekends';
-    const isOwner = user._id.toString() === currentUserId(req);
+    const profileId = user._id.toString();
+    const viewerId = res.locals.user?.id;
+    const isOwner = profileId === viewerId;
+    let contact;
+    if (viewerId && !isOwner) {
+      const { hasBlocked, isBlocked } = await userSafety.getBlockState(viewerId, profileId);
+      const blockStatus = hasBlocked ? 'blocked' : 'unblocked';
+      contact = {
+        hasBlocked,
+        canMessage: !isBlocked,
+        feedback: req.query.blockStatus === blockStatus ? `User ${blockStatus}.` : null
+      };
+    }
 
     res.render('profile', {
       title: user.firstName + ' ' + user.lastName,
@@ -221,6 +233,7 @@ router.get('/:id', async (req, res) => {
       posts: posts,
       m: isOwner ? getMatchingPreferences(user) : null,
       isOwner,
+      contact,
       hasFavorites: fav.albums.length > 0 || fav.songs.length > 0 || fav.artists.length > 0,
       availabilitySummary: availabilitySummary
     });

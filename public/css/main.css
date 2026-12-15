@@ -31,6 +31,7 @@ main {
 }
 
 .discovery-mode-nav,
+.profile-contact-actions,
 .discovery-filter-form,
 .discovery-filter-actions {
   display: flex;
@@ -41,6 +42,21 @@ main {
 
 .discovery-mode-nav [aria-current="page"] {
   font-weight: 700;
+}
+
+.profile-contact-actions {
+  margin-top: 0.75rem;
+}
+
+.profile-contact-actions button {
+  font: inherit;
+}
+
+.profile-contact-actions .profile-block-button {
+  color: #991b1b;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background-color: #fff;
 }
 
 .discovery-filter-form {
