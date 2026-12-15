@@ -63,10 +63,14 @@
     <legend>Availability</legend>
     {{#each days}}
       <div class="avail-row">
-        <label><input type="checkbox" name="avail_{{day}}" {{#if checked}}checked{{/if}}> {{day}}</label>
-        <input type="time" name="start_{{day}}" value="{{startTime}}">
-        to
-        <input type="time" name="end_{{day}}" value="{{endTime}}">
+        <label for="avail_{{day}}">
+          <input type="checkbox" id="avail_{{day}}" name="avail_{{day}}" {{#if checked}}checked{{/if}}>
+          Available on {{day}}
+        </label>
+        <label for="start_{{day}}">{{day}} start time</label>
+        <input type="time" id="start_{{day}}" name="start_{{day}}" value="{{startTime}}">
+        <label for="end_{{day}}">{{day}} end time</label>
+        <input type="time" id="end_{{day}}" name="end_{{day}}" value="{{endTime}}">
       </div>
     {{/each}}
     <label>Scheduling notes (optional)

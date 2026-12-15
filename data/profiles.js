@@ -17,28 +17,33 @@ export async function getUserById(id) {
 }
 
 export async function updateProfile(id, city, state, profile, matchingPreferences) {
+  const userId = validateObjectId(id, 'User id');
   const col = await users();
-  const result = await col.updateOne(
-    { _id: validateObjectId(id, 'User id') },
-    {
-      $set: {
-        'location.city': city,
-        'location.state': state,
-        'musicianProfile.profilePicture': profile.profilePicture,
-        'musicianProfile.bio': profile.bio,
-        'musicianProfile.instruments': profile.instruments,
-        'musicianProfile.skillLevel': profile.skillLevel,
-        'musicianProfile.genres': profile.genres,
-        'musicianProfile.interests': profile.interests,
-        'musicianProfile.equipment': profile.equipment,
-        'musicianProfile.availability': profile.availability,
-        'musicianProfile.availabilityNotes': profile.availabilityNotes,
-        'musicianProfile.collaborationGoals': profile.collaborationGoals,
-        'musicianProfile.favorites': profile.favorites,
-        matchingPreferences: matchingPreferences,
-        updatedAt: new Date()
-      }
+  const current = await col.findOne({ _id: userId }, { projection: { location: 1 } });
+  if (!current) throw 'User not found.';
+  const oldLocation = current.location || {};
+  const update = {
+    $set: {
+      'location.city': city,
+      'location.state': state,
+      'musicianProfile.profilePicture': profile.profilePicture,
+      'musicianProfile.bio': profile.bio,
+      'musicianProfile.instruments': profile.instruments,
+      'musicianProfile.skillLevel': profile.skillLevel,
+      'musicianProfile.genres': profile.genres,
+      'musicianProfile.interests': profile.interests,
+      'musicianProfile.equipment': profile.equipment,
+      'musicianProfile.availability': profile.availability,
+      'musicianProfile.availabilityNotes': profile.availabilityNotes,
+      'musicianProfile.collaborationGoals': profile.collaborationGoals,
+      'musicianProfile.favorites': profile.favorites,
+      matchingPreferences: matchingPreferences,
+      updatedAt: new Date()
     }
-  );
+  };
+  if (oldLocation.city !== city || oldLocation.state !== state) {
+    update.$unset = { 'location.latitude': '', 'location.longitude': '' };
+  }
+  const result = await col.updateOne({ _id: userId }, update);
   if (result.matchedCount === 0) throw 'User not found.';
 }

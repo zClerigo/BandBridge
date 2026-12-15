@@ -5,15 +5,21 @@ import { optionalString, optionalUrl, parseList } from '../helpers.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function currentUserId(req) {
   return req.session.user ? req.session.user.id : '';
 }
 
 function fail(res, status, e) {
-  const message = typeof e === 'string' ? e : e.message;
-  if (typeof e === 'object' && e.status) status = e.status;
-  res.status(status).render('error', { title: 'Error', error: message });
+  if (typeof e === 'string') {
+    return res.status(status).render('error', { title: 'Error', error: e });
+  }
+  if (e && e.status >= 400 && e.status < 500) {
+    return res.status(e.status).render('error', { title: 'Error', error: e.message });
+  }
+  console.error(e);
+  res.status(500).render('error', { title: 'Error', error: 'Something went wrong. Please try again.' });
 }
 
 function withDefaults(user) {
@@ -59,7 +65,7 @@ function parseAvailability(body) {
     if (!body['avail_' + day]) continue;
     const startTime = optionalString(body['start_' + day], day + ' start', 5);
     const endTime = optionalString(body['end_' + day], day + ' end', 5);
-    if (!/^\d\d:\d\d$/.test(startTime) || !/^\d\d:\d\d$/.test(endTime)) {
+    if (!TIME_PATTERN.test(startTime) || !TIME_PATTERN.test(endTime)) {
       throw `${day} needs a start and end time.`;
     }
     if (startTime >= endTime) throw `${day}: end time must be after start time.`;
@@ -173,27 +179,6 @@ router.post('/edit', requireAuthentication, async (req, res) => {
 router.post('/posts', requireAuthentication, async (req, res) => {
   try {
     await postsData.createNewPost(currentUserId(req), req.body.content, req.body.mediaUrl);
-    res.redirect('/profile');
-  } catch (e) {
-    fail(res, 400, e);
-  }
-});
-
-router.get('/posts/:postId/edit', requireAuthentication, async (req, res) => {
-  try {
-    const post = await postsData.findPostById(req.params.postId);
-    if (post.authorId.toString() !== currentUserId(req)) {
-      return fail(res, 403, 'Not your post.');
-    }
-    res.render('editPost', { title: 'Edit post', post: post });
-  } catch (e) {
-    fail(res, 404, e);
-  }
-});
-
-router.post('/posts/:postId/edit', requireAuthentication, async (req, res) => {
-  try {
-    await postsData.editExistingPost(req.params.postId, currentUserId(req), req.body.content, req.body.mediaUrl);
     res.redirect('/profile');
   } catch (e) {
     fail(res, 400, e);
