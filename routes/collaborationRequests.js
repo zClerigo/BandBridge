@@ -108,6 +108,10 @@ async function formatRequestWithNames(request) {
 function handleRequestError(res, e) {
     const message = typeof e === 'string' ? e : e?.message;
 
+    if (message === "An active collaboration request already exists.") {
+        return res.status(409).json({ error: message });
+    }
+
     if (
         message === "Request not found or you do not have permission to view it." ||
         message === "Request not found, already finalized, or you do not have permission to respond." ||

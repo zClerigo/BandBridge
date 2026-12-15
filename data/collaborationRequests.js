@@ -7,6 +7,33 @@ const collaborationRequests = getCollection('collaborationRequests');
 const users = getCollection('users');
 const bands = getCollection('bands');
 
+let collaborationRequestIndex;
+
+function ensureCollaborationRequestIndex(collection) {
+    collaborationRequestIndex ??= collection.createIndex(
+        {
+            senderId: 1,
+            recipientId: 1,
+            bandId: 1,
+            collaborationType: 1
+        },
+        {
+            name: "unique_active_collaboration_request",
+            unique: true,
+            partialFilterExpression: {
+                status: {
+                    $in: ["pending", "needs_info"]
+                }
+            }
+        }
+    ).catch((error) => {
+        collaborationRequestIndex = undefined;
+        throw error;
+    });
+
+    return collaborationRequestIndex;
+}
+
 function validateId(id, name) {
     id = validateString(id, name);
 
@@ -208,7 +235,23 @@ export async function createCollaborationRequest(
 
     const requestCollection = await collaborationRequests();
 
-    const insertInfo = await requestCollection.insertOne(newRequest);
+    await ensureCollaborationRequestIndex(requestCollection);
+
+    let insertInfo;
+
+    try {
+        insertInfo = await requestCollection.insertOne(newRequest);
+    } catch (error) {
+        if (error.code === 11000 &&
+            error.keyPattern?.senderId === 1 &&
+            error.keyPattern?.recipientId === 1 &&
+            error.keyPattern?.bandId === 1 &&
+            error.keyPattern?.collaborationType === 1) {
+            throw new Error("An active collaboration request already exists.");
+        }
+
+        throw error;
+    }
 
     if (!insertInfo.acknowledged || !insertInfo.insertedId) {
         throw new Error("Unable to create the collaboration request.");
