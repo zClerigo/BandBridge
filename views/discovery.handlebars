@@ -52,6 +52,9 @@
       <p><strong>Skill level:</strong> {{musicianProfile.skillLevel}}</p>
       <p><strong>Genres:</strong> {{#each musicianProfile.genres}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
       <p><strong>Collaboration goals:</strong> {{#each musicianProfile.collaborationGoals}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>
+      {{#if canMessage}}
+        <p><a href="/messages/{{_id}}">Message {{firstName}} {{lastName}}</a></p>
+      {{/if}}
     </article>
   {{else}}
     {{#if hasActiveFilters}}

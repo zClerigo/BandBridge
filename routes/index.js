@@ -1,5 +1,6 @@
 import discoveryRoutes from './discovery.js';
 import loginRoutes, { handleLoginBodyError, logout } from './login.js';
+import messageRoutes, { handleMessagingRequestError } from './messages.js';
 import registerRoutes, { handleRegistrationBodyError } from './register.js';
 import postsRouter, { handlePostsError } from './posts.js';
 import userSafetyRoutes, { handleUserSafetyRequestError, showBlockedUsers } from './userSafety.js';
@@ -23,6 +24,7 @@ export default function configureRoutes(app) {
   app.use('/register', registerRoutes, handleRegistrationBodyError);
   app.use('/login', loginRoutes, handleLoginBodyError);
   app.post('/logout', logout);
+  app.use('/messages', messageRoutes, handleMessagingRequestError);
   app.get('/blocked-users', requireAuthentication, showBlockedUsers);
   app.use('/users', userSafetyRoutes, handleUserSafetyRequestError);
   app.use('/posts', postsRouter, handlePostsError);

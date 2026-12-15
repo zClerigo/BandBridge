@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { users } from '../data/index.js';
+import { users, userSafety } from '../data/index.js';
 import { validateCoordinates } from '../helpers.js';
 
 const router = Router();
 const skillLevels = ['Beginner', 'Intermediate', 'Professional'];
+const objectIdPattern = /^[\da-f]{24}$/i;
 
 function trimString(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -51,9 +52,17 @@ router.get('/', async (req, res) => {
       ? await users.getRecommendedMusicians(currentUser, filters)
       : await users.getMusiciansByFilters(filters);
     const markers = getMapMarkers(musicians);
+    const viewerId = res.locals.user?.id;
+    const contactIds = viewerId && objectIdPattern.test(viewerId)
+      ? await userSafety.getUnblockedContactIds(viewerId, musicians.map(({ _id }) => _id)
+        .filter((id) => objectIdPattern.test(id) && id.toLowerCase() !== viewerId.toLowerCase()))
+      : new Set();
     res.render('discovery', {
       title: 'Discover Musicians',
-      musicians,
+      musicians: musicians.map((musician) => ({
+        ...musician,
+        canMessage: contactIds.has(musician._id.toLowerCase())
+      })),
       showDiscoveryMap: true,
       mapData: JSON.stringify(markers),
       hasMapMarkers: markers.length > 0,

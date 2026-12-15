@@ -1,0 +1,17 @@
+<h1>Messages</h1>
+
+{{#if conversations}}
+  <ul class="conversation-list">
+    {{#each conversations}}
+      <li>
+        <h2><a href="/messages/{{otherUser.id}}">{{otherUser.name}}</a></h2>
+        <p>{{preview}}</p>
+        <time datetime="{{timestamp}}">{{displayTime}}</time>
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p>You have no conversations yet.</p>
+{{/if}}
+
+<p><a href="/discovery">Find musicians to message</a></p>
