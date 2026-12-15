@@ -142,7 +142,7 @@ router.get('/edit', requireAuthentication, async (req, res) => {
     }
     res.render('editProfile', {
       title: 'Edit profile',
-      user: user,
+      profileUser: user,
       p: p,
       skillOptions: skillOptions,
       prefSkillOptions: prefSkillOptions,
@@ -215,7 +215,7 @@ router.get('/:id', async (req, res) => {
 
     res.render('profile', {
       title: user.firstName + ' ' + user.lastName,
-      user: user,
+      profileUser: user,
       p: p,
       posts: posts,
       m: getMatchingPreferences(user),

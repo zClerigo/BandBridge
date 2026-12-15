@@ -26,14 +26,14 @@ export function validateObjectId(value, name = 'Id') {
 export function optionalUrl(value, name = 'URL') {
   const url = optionalString(value, name, 2000);
   if (url === '') return '';
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    throw `${name} must start with http:// or https://.`;
+  }
   let parsed;
   try {
     parsed = new URL(url);
   } catch {
     throw `${name} must be a valid URL.`;
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw `${name} must start with http:// or https://.`;
   }
   if (!parsed.hostname) throw `${name} must be a valid URL.`;
   return url;

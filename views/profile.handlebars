@@ -1,11 +1,11 @@
 <article class="profile">
   <header class="profile-header">
     {{#if p.profilePicture}}
-      <img class="avatar" src="{{p.profilePicture}}" alt="{{user.firstName}}'s profile picture">
+      <img class="avatar" src="{{p.profilePicture}}" alt="{{profileUser.firstName}}'s profile picture">
     {{/if}}
     <div>
-      <h1>{{user.firstName}} {{user.lastName}}</h1>
-      {{#if user.location.city}}<p>{{user.location.city}}, {{user.location.state}}</p>{{/if}}
+      <h1>{{profileUser.firstName}} {{profileUser.lastName}}</h1>
+      {{#if profileUser.location.city}}<p>{{profileUser.location.city}}, {{profileUser.location.state}}</p>{{/if}}
       {{#if p.skillLevel}}<p><strong>Skill level:</strong> {{p.skillLevel}}</p>{{/if}}
       {{#if isOwner}}<p><a href="/profile/edit">Edit profile</a></p>{{/if}}
     </div>

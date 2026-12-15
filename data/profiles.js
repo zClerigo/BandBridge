@@ -10,7 +10,7 @@ export async function getUserById(id) {
   const col = await users();
   const user = await col.findOne(
     { _id: validateObjectId(id, 'User id') },
-    { projection: { hashedPassword: 0, email: 0 } }
+    { projection: { firstName: 1, lastName: 1, location: 1, musicianProfile: 1, matchingPreferences: 1 } }
   );
   if (!user) throw 'User not found.';
   return user;
