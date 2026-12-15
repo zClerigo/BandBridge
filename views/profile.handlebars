@@ -47,17 +47,19 @@
     {{#if p.availabilityNotes}}<p><em>{{p.availabilityNotes}}</em></p>{{/if}}
   </section>
 
-  <section>
-    <h2>Matching preferences</h2>
-    <h3>Preferred instruments</h3>
-    {{#if m.preferredInstruments.length}}<ul class="tags">{{#each m.preferredInstruments}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
-    <h3>Preferred genres</h3>
-    {{#if m.preferredGenres.length}}<ul class="tags">{{#each m.preferredGenres}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
-    <h3>Preferred skill levels</h3>
-    {{#if m.preferredSkillLevels.length}}<ul class="tags">{{#each m.preferredSkillLevels}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
-    <h3>Preferred cities</h3>
-    {{#if m.preferredCities.length}}<ul class="tags">{{#each m.preferredCities}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
-  </section>
+  {{#if m}}
+    <section>
+      <h2>Matching preferences</h2>
+      <h3>Preferred instruments</h3>
+      {{#if m.preferredInstruments.length}}<ul class="tags">{{#each m.preferredInstruments}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+      <h3>Preferred genres</h3>
+      {{#if m.preferredGenres.length}}<ul class="tags">{{#each m.preferredGenres}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+      <h3>Preferred skill levels</h3>
+      {{#if m.preferredSkillLevels.length}}<ul class="tags">{{#each m.preferredSkillLevels}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+      <h3>Preferred cities</h3>
+      {{#if m.preferredCities.length}}<ul class="tags">{{#each m.preferredCities}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+    </section>
+  {{/if}}
 
   {{#if hasFavorites}}
   <section>

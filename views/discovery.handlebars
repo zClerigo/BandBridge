@@ -1,9 +1,22 @@
 <h1>Discover Musicians</h1>
 <p>Meet musicians from nearby New Jersey communities and see what they’d like to work on.</p>
 
+{{#if canRecommend}}
+  <nav class="discovery-mode-nav" aria-label="Discovery mode">
+    <a href="{{allMusiciansUrl}}"{{#unless isRecommended}} aria-current="page"{{/unless}}>All Musicians</a>
+    <a href="{{recommendedUrl}}"{{#if isRecommended}} aria-current="page"{{/if}}>Recommended for You</a>
+  </nav>
+{{/if}}
+{{#if isRecommended}}
+  <p>Ranked by compatibility points from your <a href="/profile/edit">profile and matching preferences</a>.</p>
+{{/if}}
+
 <section class="discovery-placeholder" aria-labelledby="discovery-filters">
   <h2 id="discovery-filters">Filters</h2>
   <form action="/discovery" method="get" class="discovery-filter-form">
+    {{#if isRecommended}}
+      <input type="hidden" name="mode" value="recommended">
+    {{/if}}
     <label>
       Instrument
       <input type="text" name="instrument" value="{{filters.instrument}}">
@@ -27,7 +40,7 @@
     </label>
     <div class="discovery-filter-actions">
       <button type="submit">Filter Musicians</button>
-      <a href="/discovery">Clear Filters</a>
+      <a href="{{clearFiltersUrl}}">Clear Filters</a>
     </div>
   </form>
 </section>
@@ -52,6 +65,9 @@
           {{firstName}} {{lastName}}
         {{/if}}
       </h3>
+      {{#if @root.isRecommended}}
+        <p><strong>Compatibility points:</strong> {{compatibilityScore}}</p>
+      {{/if}}
       <p>{{location.city}}, {{location.state}}</p>
       <p>{{musicianProfile.bio}}</p>
       <p><strong>Instruments:</strong> {{#each musicianProfile.instruments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
@@ -65,6 +81,8 @@
   {{else}}
     {{#if hasActiveFilters}}
       <p>No musicians match your filters.</p>
+    {{else if isRecommended}}
+      <p>There are no other musicians to recommend yet.</p>
     {{else}}
       <p>No musicians are listed yet.</p>
     {{/if}}

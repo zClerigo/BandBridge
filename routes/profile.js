@@ -212,14 +212,15 @@ router.get('/:id', async (req, res) => {
     if (hasWeekday && hasWeekend) availabilitySummary = 'Weekdays & Weekends';
     else if (hasWeekday) availabilitySummary = 'Weekdays';
     else if (hasWeekend) availabilitySummary = 'Weekends';
+    const isOwner = user._id.toString() === currentUserId(req);
 
     res.render('profile', {
       title: user.firstName + ' ' + user.lastName,
       profileUser: user,
       p: p,
       posts: posts,
-      m: getMatchingPreferences(user),
-      isOwner: user._id.toString() === currentUserId(req),
+      m: isOwner ? getMatchingPreferences(user) : null,
+      isOwner,
       hasFavorites: fav.albums.length > 0 || fav.songs.length > 0 || fav.artists.length > 0,
       availabilitySummary: availabilitySummary
     });
