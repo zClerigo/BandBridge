@@ -11,10 +11,10 @@ function validateId(id, name) {
     id = validateString(id, name);
 
     if (!ObjectId.isValid(id)) {
-        throw new Error(`${name} is not a valid ObjectId.`);  
+        throw new Error(`${name} is not a valid ObjectId.`);
     }
 
-    return new ObjectId(id);    
+    return new ObjectId(id);
 }
 
 export async function createCollaborationRequest(
@@ -85,7 +85,7 @@ export async function createCollaborationRequest(
 
     if (!Array.isArray(availability) || availability.length === 0) {
         throw new Error("At least one availability time is required.");
-    }    
+    }
 
     const validDays = [
         "Monday",
@@ -163,8 +163,8 @@ export async function createCollaborationRequest(
 
     if (!recipient) {
         throw new Error("Unable to find the recipient.");
-    }   
-    
+    }
+
     if (bandId !== null) {
         const bandsCollection = await bands();
 
@@ -183,7 +183,7 @@ export async function createCollaborationRequest(
         );
 
         if (!isCreator && !isMember) {
-            throw new Error("You do not have permission to send requests for this band.");     
+            throw new Error("You do not have permission to send requests for this band.");
         }
     }
 
@@ -199,11 +199,13 @@ export async function createCollaborationRequest(
         location: location,
         availability: availability,
         message: message,
+        informationRequest: "",
+        additionalInformation: "",
         status: "pending",
         createdAt: createdAt,
         updatedAt: createdAt
     };
-    
+
     const requestCollection = await collaborationRequests();
 
     const insertInfo = await requestCollection.insertOne(newRequest);
@@ -263,7 +265,12 @@ export async function findRequestsByRecipient(recipientId) {
     return receivedRequests;
 }
 
-export async function updateCollaborationRequestStatus(requestId, recipientId, status) {
+export async function updateCollaborationRequestStatus(
+    requestId,
+    recipientId,
+    status,
+    informationRequest = ""
+) {
     requestId = validateId(requestId, "Request ID");
     recipientId = validateId(recipientId, "Recipient ID");
     status = validateString(status, "Status");
@@ -278,6 +285,24 @@ export async function updateCollaborationRequestStatus(requestId, recipientId, s
         throw new Error("Invalid collaboration request status.");
     }
 
+    const requestUpdates = {
+        status: status,
+        updatedAt: new Date()
+    };
+
+    if (status === "needs_info") {
+        informationRequest = validateString(
+            informationRequest, "Information request"
+        );
+
+        if (informationRequest.length > 1000) {
+            throw new Error("Information request cannot exceed 1000 characters.");
+        }
+
+        requestUpdates.informationRequest = informationRequest;
+        requestUpdates.additionalInformation = "";
+    }
+
     const requestCollection = await collaborationRequests();
     const updatedRequest = await requestCollection.findOneAndUpdate(
         {
@@ -288,8 +313,48 @@ export async function updateCollaborationRequestStatus(requestId, recipientId, s
             }
         },
         {
+            $set: requestUpdates
+        },
+        {
+            returnDocument: 'after'
+        }
+    );
+
+    if (!updatedRequest) {
+        throw new Error("Request not found, already finalized, or you do not have permission to respond.");
+    }
+
+    return updatedRequest;
+}
+
+export async function provideAdditionalInformation(
+    requestId,
+    senderId,
+    additionalInformation
+) {
+    requestId = validateId(requestId, "Request ID");
+    senderId = validateId(senderId, "Sender ID");
+
+    additionalInformation = validateString(
+        additionalInformation, "Additional information"
+    );
+
+    if (additionalInformation.length > 1000) {
+        throw new Error("Additional information cannot exceed 1000 characters.");
+    }
+
+    const requestCollection = await collaborationRequests();
+
+    const updatedRequest = await requestCollection.findOneAndUpdate(
+        {
+            _id: requestId,
+            senderId: senderId,
+            status: "needs_info"
+        },
+        {
             $set: {
-                status: status,
+                additionalInformation: additionalInformation,
+                status: "pending",
                 updatedAt: new Date()
             }
         },
@@ -299,7 +364,7 @@ export async function updateCollaborationRequestStatus(requestId, recipientId, s
     );
 
     if (!updatedRequest) {
-        throw new Error("Request not found, already finalized, or you do not have permission to respond.");
+        throw new Error("Request not found or you cannot provide additional information.");
     }
 
     return updatedRequest;

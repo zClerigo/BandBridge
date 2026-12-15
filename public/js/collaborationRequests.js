@@ -9,6 +9,8 @@ const requestActions = document.getElementById("requestActions");
 const acceptRequestButton = document.getElementById("acceptRequestButton");
 const declineRequestButton = document.getElementById("declineRequestButton");
 const requestInfoButton = document.getElementById("requestInfoButton");
+const informationRequest = document.getElementById("informationRequest");
+const additionalInformationForm = document.getElementById("additionalInformationForm");
 
 let availabilityCount = 0;
 
@@ -180,7 +182,7 @@ if (createRequestForm) {
     });
 }
 
-async function updateRequestStatus(status) {
+async function updateRequestStatus(status, question = "") {
     requestError.textContent = "";
 
     const requestId = requestActions.dataset.requestId;
@@ -196,7 +198,8 @@ async function updateRequestStatus(status) {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                status: status
+                status: status,
+                informationRequest: question
             })
         });
 
@@ -230,6 +233,66 @@ if (declineRequestButton) {
 
 if (requestInfoButton) {
     requestInfoButton.addEventListener("click", () => {
-        updateRequestStatus("needs_info");
+        const question = informationRequest.value.trim();
+
+        if (!question) {
+            requestError.textContent = "Please specify what additional information you need.";
+            return;
+        }
+
+        if (question.length > 1000) {
+            requestError.textContent = "Information request cannot exceed 1000 characters.";
+            return;
+        }
+
+        updateRequestStatus("needs_info", question);
+    });
+}
+
+if (additionalInformationForm) {
+    additionalInformationForm.addEventListener("submit", async(event) => {
+        event.preventDefault();
+
+        requestError.textContent = "";
+
+        const additionalInformation = document.getElementById("additionalInformation").value.trim();
+
+        if (!additionalInformation) {
+            requestError.textContent = "Please provide additional information.";
+            return;
+        }
+
+        if (additionalInformation.length > 1000) {
+            requestError.textContent = "Additional information cannot exceed 1000 characters.";
+            return;
+        }
+
+        const requestId = additionalInformationForm.dataset.requestId;
+
+        const submitButton = additionalInformationForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+
+        try {
+            const response = await fetch(`/collaboration-requests/${requestId}/additional-information`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    additionalInformation: additionalInformation
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Unable to submit additional information.");
+            }
+
+            window.location.reload();
+        } catch (e) {
+            requestError.textContent = e.message;
+            submitButton.disabled = false;
+        }
     });
 }

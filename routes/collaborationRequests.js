@@ -44,6 +44,8 @@ function formatRequest(request) {
         location: request.location,
         availability: request.availability,
         message: request.message,
+        informationRequest: request.informationRequest ?? "",
+        additionalInformation: request.additionalInformation ?? "",
         status: request.status,
         createdAt: request.createdAt.toISOString(),
         updatedAt: request.updatedAt.toISOString()
@@ -110,6 +112,7 @@ function handleRequestError(res, e) {
         message === "Request not found or you do not have permission to view it." ||
         message === "Request not found, already finalized, or you do not have permission to respond." ||
         message === "Unable to find the recipient." ||
+        message === "Request not found or you cannot provide additional information." ||
         message === "Band not found."
     ) {
         return res.status(404).json({ error: message });
@@ -159,7 +162,9 @@ function handleRequestError(res, e) {
         "Day",
         "Start time",
         "End time",
-        "Status"
+        "Status",
+        "Information request",
+        "Additional information"
     ];
 
     if (typeof message === 'string') {
@@ -299,10 +304,15 @@ router.get('/:requestId', async (req, res) => {
             request.recipientId.equals(userId) &&
             ["pending", "needs_info"].includes(request.status);
 
+        const canProvideInformation =
+            request.senderId.equals(userId) &&
+            request.status === "needs_info";
+
         return res.render('collaborationRequests/viewRequest', {
             title: "View Collaboration Request",
             request: await formatRequestWithNames(request),
-            canRespond: canRespond
+            canRespond: canRespond,
+            canProvideInformation: canProvideInformation
         });
     } catch (e) {
         return handleRequestError(res, e);
@@ -338,14 +348,45 @@ router.patch('/:requestId/status', async (req, res) => {
         const recipientId = req.session.user.id;
         const requestId = req.params.requestId;
         const status = req.body.status;
+        const informationRequest = req.body.informationRequest;
 
         const updatedRequest = await collaborationRequestsData.updateCollaborationRequestStatus(
             requestId,
             recipientId,
-            status
+            status,
+            informationRequest
         );
         return res.status(200).json(formatRequest(updatedRequest));
 
+    } catch (e) {
+        return handleRequestError(res, e);
+    }
+});
+
+router.patch('/:requestId/additional-information', async (req, res) => {
+    if (!req.is('application/json')) {
+        return res.status(415).json({
+            error: "JSON request body is required."
+        });
+    }
+
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        return res.status(400).json({
+            error: "Additional information is required."
+        });
+    }
+
+    try {
+        const senderId = req.session.user.id;
+        const requestId = req.params.requestId;
+        const additionalInformation = req.body.additionalInformation;
+
+        const updatedRequest = await collaborationRequestsData.provideAdditionalInformation(
+            requestId,
+            senderId,
+            additionalInformation
+        );
+        return res.status(200).json(formatRequest(updatedRequest));
     } catch (e) {
         return handleRequestError(res, e);
     }

@@ -37,6 +37,16 @@
         <p>No message provided.</p>
     {{/if}}
 
+    {{#if request.informationRequest}}
+        <h3>Requested Information</h3>
+        <p>{{request.informationRequest}}</p>
+    {{/if}}
+
+    {{#if request.additionalInformation}}
+        <h3>Additional Information</h3>
+        <p>{{request.additionalInformation}}</p>
+    {{/if}}
+
     <p>Created At: {{request.createdAtLabel}}</p>
     <p>Last Updated: {{request.updatedAtLabel}}</p>
 
@@ -51,15 +61,28 @@
                 Decline
             </button>
 
+            <label for="informationRequest">What additional information do you need?</label>
+            <textarea id="informationRequest" name="informationRequest" maxlength="1000"></textarea>
+
             <button type="button" id="requestInfoButton">
                 Request More Information
             </button>
 
         </div>
 
-        <p id="requestError" role="alert"></p>
     {{/if}}
 
+    {{#if canProvideInformation}}
+        <form id="additionalInformationForm" data-request-id="{{request._id}}">
+            <label for="additionalInformation">Provide Additional Information</label>
+
+            <textarea id="additionalInformation" name="additionalInformation" maxlength="1000" required></textarea>
+
+            <button type="submit">Submit Additional Information</button>
+        </form>
+    {{/if}}
+
+    <p id="requestError" role="alert"></p>
     <a href="/collaboration-requests">Back to Collaboration Requests</a>
 </section>
 
