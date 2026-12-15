@@ -1,10 +1,11 @@
 // This file is implemented by Pratiksha Dadhania.
 
-
 import { getCollection } from '../config/mongoCollections.js';
 import { validateString, validateObjectId } from '../helpers.js';
 import { isBlockedBetween } from './userSafety.js';
 import { runForContactPair } from './contactPairQueue.js';
+import { ObjectId } from 'mongodb';
+
 
 const bands = getCollection('bands');
 const users = getCollection('users');
@@ -127,6 +128,8 @@ export async function createBand(userId, details, role) {
         }],
         openPositions: [],
         invitations: [],
+        gigs: [],
+        updates: [],
         createdAt: createdAt,
         updatedAt: createdAt
     };
@@ -546,4 +549,139 @@ export async function removeOpenPosition(
         throw new BandError(404, "Position not found");
     }
 
+}
+
+export async function addBandGig(
+    bandId, userId, title, venue, date, description
+) {
+    bandId = validateObjectId(bandId, "Band ID");
+    userId = validateObjectId(userId, "User ID");
+
+    title = validateText(title, "Gig title", 100);
+    venue = validateText(venue, "Venue", 200);
+    date = validateText(date, "Date", 10);
+    description = validateText(description, "Description", 1000);
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        throw new BandError(400, "Invalid date formate.");
+    }
+
+    const gigDate = new Date(date + "T00:00:00Z");
+
+    if (Number.isNaN(gigDate.getTime()) ||
+    gigDate.toISOString().slice(0, 10) !== date) {
+        throw new BandError(400, "Invalid gig date.");
+    }
+
+    await requireBandCreator(bandId, userId);
+
+    const newGig = {
+        _id: new ObjectId(),
+        title: title,
+        venue: venue,
+        date: date,
+        description: description
+    };
+
+    const bandCollection = await bands();
+
+    await bandCollection.updateOne(
+        {
+            _id: bandId,
+            createdBy: userId
+        },
+        {
+            $push: { gigs: newGig },
+            $set: { updatedAt: new Date() }
+        }
+    );
+
+    return newGig;
+}
+
+export async function addBandUpdate(
+    bandId, userId, content) {
+    bandId = validateObjectId(bandId, "Band ID");
+    userId = validateObjectId(userId, "User ID");
+
+    content = validateText(content, "Update", 2000);
+
+    await requireBandCreator(bandId, userId);
+
+    const newUpdate = {
+        _id: new ObjectId(),
+        content: content,
+        createdAt: new Date()
+    };
+
+    const bandCollection = await bands();
+
+    await bandCollection.updateOne(
+        {
+            _id: bandId,
+            createdBy: userId
+        },
+        {
+            $push: { updates: newUpdate },
+            $set: { updatedAt: new Date() }
+        }
+    );
+
+    return newUpdate;
+}
+
+export async function shareBandUpdate(
+    bandId, userId, sourceBandId, updateId
+) {
+    bandId = validateObjectId(bandId, "Band ID");
+    userId = validateObjectId(userId, "User ID");
+    sourceBandId = validateObjectId(sourceBandId, "Source band ID");
+    updateId = validateObjectId(updateId, "Update ID");
+
+    await requireBandCreator(bandId, userId);
+
+    if (bandId.equals(sourceBandId)) {
+        throw new BandError(400, "You cannot share your own band's update.");
+    }
+
+    const sourceBand = await getBandById(sourceBandId);
+
+    const sourceUpdate = (sourceBand.updates ?? []).find(
+        update => update._id.equals(updateId)
+    );
+
+    if (!sourceUpdate) {
+        throw new BandError(404, "Update not found.");
+
+    }
+
+    const shareUpdate = {
+        _id: new ObjectId(),
+        content: sourceUpdate.content,
+        sourceBandId: sourceBandId,
+        sourceBandName: sourceBand.name,
+        sourceUpdateId: updateId,
+        createdAt: new Date()
+    };
+
+    const bandCollection = await bands();
+
+    const result = await bandCollection.updateOne(
+        {
+            _id: bandId,
+            createdBy: userId,
+            "updates.sourceUpdateId": { $ne: updateId }
+        },
+        {
+            $push: { updates: shareUpdate },
+            $set: { updatedAt: new Date() }
+        }
+
+    );
+
+    if (!result.matchedCount) {
+        throw new BandError(409, "This update has already been shared.");
+    }
+
+    return shareUpdate;
 }
