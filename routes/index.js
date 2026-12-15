@@ -1,8 +1,10 @@
 import discoveryRoutes from './discovery.js';
 import loginRoutes, { handleLoginBodyError, logout } from './login.js';
+import messageRoutes, { handleMessagingRequestError } from './messages.js';
 import registerRoutes, { handleRegistrationBodyError } from './register.js';
 import postsRouter, { handlePostsError } from './posts.js';
 import userSafetyRoutes, { handleUserSafetyRequestError, showBlockedUsers } from './userSafety.js';
+import profileRoutes from './profile.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 
 // Collaboration requests router imported by Pratiksha Dadhania.
@@ -15,10 +17,19 @@ export default function configureRoutes(app) {
     res.render('home', { title: 'BandBridge' });
   });
 
+  app.use('/profile', profileRoutes);
+
+  // STUB AUTHHH
+  app.get('/dev-login/:id', (req, res) => {
+    req.session.userId = req.params.id;
+    res.redirect('/profile');
+  });
+
   app.use('/discovery', discoveryRoutes);
   app.use('/register', registerRoutes, handleRegistrationBodyError);
   app.use('/login', loginRoutes, handleLoginBodyError);
   app.post('/logout', logout);
+  app.use('/messages', messageRoutes, handleMessagingRequestError);
   app.get('/blocked-users', requireAuthentication, showBlockedUsers);
   app.use('/users', userSafetyRoutes, handleUserSafetyRequestError);
   app.use('/posts', postsRouter, handlePostsError);

@@ -1,0 +1,103 @@
+<article class="profile">
+  <header class="profile-header">
+    {{#if p.profilePicture}}
+      <img class="avatar" src="{{p.profilePicture}}" alt="{{user.firstName}}'s profile picture">
+    {{/if}}
+    <div>
+      <h1>{{user.firstName}} {{user.lastName}}</h1>
+      {{#if user.location.city}}<p>{{user.location.city}}, {{user.location.state}}</p>{{/if}}
+      {{#if p.skillLevel}}<p><strong>Skill level:</strong> {{p.skillLevel}}</p>{{/if}}
+      {{#if isOwner}}<p><a href="/profile/edit">Edit profile</a></p>{{/if}}
+    </div>
+  </header>
+
+  {{#if p.bio}}<section><h2>About</h2><p>{{p.bio}}</p></section>{{/if}}
+
+  <section>
+    <h2>Instruments</h2>
+    {{#if p.instruments.length}}<ul class="tags">{{#each p.instruments}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+  </section>
+
+  <section>
+    <h2>Genres</h2>
+    {{#if p.genres.length}}<ul class="tags">{{#each p.genres}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+  </section>
+
+  <section>
+    <h2>Musical interests</h2>
+    {{#if p.interests.length}}<ul class="tags">{{#each p.interests}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+  </section>
+
+  <section>
+    <h2>Equipment &amp; gear</h2>
+    {{#if p.equipment.length}}<ul>{{#each p.equipment}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+  </section>
+
+  <section>
+    <h2>Collaboration goals</h2>
+    {{#if p.collaborationGoals.length}}<ul class="tags">{{#each p.collaborationGoals}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+  </section>
+
+  <section>
+    <h2>Availability</h2>
+    {{#if p.availability.length}}
+      <p>{{availabilitySummary}}</p>
+      <ul>{{#each p.availability}}<li>{{day}}: {{startTime}}–{{endTime}}</li>{{/each}}</ul>
+    {{else}}<p class="muted">None listed.</p>{{/if}}
+    {{#if p.availabilityNotes}}<p><em>{{p.availabilityNotes}}</em></p>{{/if}}
+  </section>
+
+  <section>
+    <h2>Matching preferences</h2>
+    <h3>Preferred instruments</h3>
+    {{#if m.preferredInstruments.length}}<ul class="tags">{{#each m.preferredInstruments}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+    <h3>Preferred genres</h3>
+    {{#if m.preferredGenres.length}}<ul class="tags">{{#each m.preferredGenres}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+    <h3>Preferred skill levels</h3>
+    {{#if m.preferredSkillLevels.length}}<ul class="tags">{{#each m.preferredSkillLevels}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+    <h3>Preferred cities</h3>
+    {{#if m.preferredCities.length}}<ul class="tags">{{#each m.preferredCities}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="muted">None listed.</p>{{/if}}
+  </section>
+
+  {{#if hasFavorites}}
+  <section>
+    <h2>Favorite music</h2>
+    {{#if p.favorites.albums.length}}<h3>Albums</h3><ul>{{#each p.favorites.albums}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+    {{#if p.favorites.songs.length}}<h3>Songs</h3><ul>{{#each p.favorites.songs}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+    {{#if p.favorites.artists.length}}<h3>Artists</h3><ul>{{#each p.favorites.artists}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+  </section>
+  {{/if}}
+
+  <section>
+    <h2>Posts</h2>
+    {{#if isOwner}}
+      <form method="post" action="/profile/posts" class="post-form">
+        <label>Share an update
+          <textarea name="content" rows="3" maxlength="1000" required placeholder="Looking for a drummer to jam with this weekend!"></textarea>
+        </label>
+        <label>Image URL (optional)
+          <input type="url" name="mediaUrl" placeholder="https://example.com/image.jpg">
+        </label>
+        <button type="submit">Post</button>
+      </form>
+    {{/if}}
+
+    {{#each posts}}
+      <div class="post">
+        <p>{{content}}</p>
+        {{#if mediaUrl}}<img class="post-image" src="{{mediaUrl}}" alt="Post image">{{/if}}
+        <small class="muted">{{createdAt}}</small>
+        {{#if ../isOwner}}
+          <div class="post-actions">
+            <a href="/profile/posts/{{_id}}/edit">Edit</a>
+            <form method="post" action="/profile/posts/{{_id}}/delete" class="inline">
+              <button type="submit">Delete</button>
+            </form>
+          </div>
+        {{/if}}
+      </div>
+    {{else}}
+      <p class="muted">No posts yet.</p>
+    {{/each}}
+  </section>
+</article>

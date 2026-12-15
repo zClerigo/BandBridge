@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { users, collaborationRequestsData } from '../data/index.js';
+import { users, userSafety } from '../data/index.js';
 import { validateCoordinates } from '../helpers.js';
 
 const router = Router();
 const skillLevels = ['Beginner', 'Intermediate', 'Professional'];
+const objectIdPattern = /^[\da-f]{24}$/i;
 
 function trimString(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -51,27 +52,19 @@ router.get('/', async (req, res) => {
       ? await users.getRecommendedMusicians(currentUser, filters)
       : await users.getMusiciansByFilters(filters);
     const markers = getMapMarkers(musicians);
-
-    // Collaboration request visibility implemented by Pratiksha Dadhania.
-    const musiciansWithRequestAccess = await Promise.all(
-      musicians.map(async (musicians) => ({
-        ...musicians,
-        canSendRequest: Boolean(
-          res.locals.user &&
-          musicians._id !== res.locals.user.id &&
-          await collaborationRequestsData.canContactForCollaboration(
-            res.locals.user.id,
-            musicians._id
-          )
-        )
-      }))
-    );
-
+    const viewerId = res.locals.user?.id;
+    const contactIds = viewerId && objectIdPattern.test(viewerId)
+      ? await userSafety.getUnblockedContactIds(viewerId, musicians.map(({ _id }) => _id)
+        .filter((id) => objectIdPattern.test(id) && id.toLowerCase() !== viewerId.toLowerCase()))
+      : new Set();
     res.render('discovery', {
       title: 'Discover Musicians',
-
-      // Collaboration request visibility implemented by Pratiksha Dadhania.
-      musicians: musiciansWithRequestAccess,
+      musicians: musicians.map((musician) => ({
+        ...musician,
+        canMessage: contactIds.has(musician._id.toLowerCase()),
+        // Collaboration request visibility implemented by Pratiksha Dadhania.
+        canSendRequest: contactIds.has(musician._id.toLowerCase())
+      })),
       showDiscoveryMap: true,
       mapData: JSON.stringify(markers),
       hasMapMarkers: markers.length > 0,

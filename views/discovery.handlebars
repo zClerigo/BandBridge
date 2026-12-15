@@ -56,6 +56,9 @@
       {{#if canSendRequest}}
         <p><a href="/collaboration-requests/new/{{_id}}">Send Request</a></p>
       {{/if}}
+      {{#if canMessage}}
+        <p><a href="/messages/{{_id}}">Message {{firstName}} {{lastName}}</a></p>
+      {{/if}}
     </article>
   {{else}}
     {{#if hasActiveFilters}}

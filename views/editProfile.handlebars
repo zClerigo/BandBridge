@@ -1,0 +1,86 @@
+<h1>Edit profile</h1>
+<form method="post" action="/profile/edit" class="edit-form">
+  <label>Profile picture URL
+    <input type="url" name="profilePicture" value="{{p.profilePicture}}" placeholder="https://example.com/me.jpg">
+  </label>
+
+  <label>Bio
+    <textarea name="bio" rows="4" maxlength="1000">{{p.bio}}</textarea>
+  </label>
+
+  <fieldset>
+    <legend>Location (city and state only)</legend>
+    <label>City <input type="text" name="city" value="{{user.location.city}}" maxlength="100"></label>
+    <label>State <input type="text" name="state" value="{{user.location.state}}" maxlength="50"></label>
+  </fieldset>
+
+  <label>Instruments played (comma separated)
+    <input type="text" name="instruments" value="{{lists.instruments}}" placeholder="Guitar, Drums">
+  </label>
+
+  <label>Skill level
+    <select name="skillLevel">
+      <option value="">Select…</option>
+      {{#each skillOptions}}<option value="{{level}}" {{#if selected}}selected{{/if}}>{{level}}</option>{{/each}}
+    </select>
+  </label>
+
+  <label>Preferred genres (comma separated)
+    <input type="text" name="genres" value="{{lists.genres}}" placeholder="Rock, Metal">
+  </label>
+
+  <label>Musical interests (comma separated)
+    <input type="text" name="interests" value="{{lists.interests}}" placeholder="Songwriting, Music Production">
+  </label>
+
+  <label>Equipment &amp; gear (comma separated)
+    <input type="text" name="equipment" value="{{lists.equipment}}" placeholder="Telecaster, Tube amp, Delay pedal">
+  </label>
+
+  <label>Collaboration goals (comma separated)
+    <input type="text" name="collaborationGoals" value="{{lists.collaborationGoals}}" placeholder="Join a Band, Jam Sessions">
+  </label>
+
+  <fieldset>
+    <legend>Matching preferences (who you want to find)</legend>
+    <label>Preferred instruments (comma separated)
+      <input type="text" name="prefInstruments" value="{{lists.prefInstruments}}" placeholder="Drums, Bass">
+    </label>
+    <label>Preferred genres (comma separated)
+      <input type="text" name="prefGenres" value="{{lists.prefGenres}}" placeholder="Rock, Metal">
+    </label>
+    <div>Preferred skill levels
+      {{#each prefSkillOptions}}
+        <label><input type="checkbox" name="prefSkill_{{level}}" {{#if checked}}checked{{/if}}> {{level}}</label>
+      {{/each}}
+    </div>
+    <label>Preferred cities (comma separated)
+      <input type="text" name="prefCities" value="{{lists.prefCities}}" placeholder="Hoboken, Jersey City">
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Availability</legend>
+    {{#each days}}
+      <div class="avail-row">
+        <label><input type="checkbox" name="avail_{{day}}" {{#if checked}}checked{{/if}}> {{day}}</label>
+        <input type="time" name="start_{{day}}" value="{{startTime}}">
+        to
+        <input type="time" name="end_{{day}}" value="{{endTime}}">
+      </div>
+    {{/each}}
+    <label>Scheduling notes (optional)
+      <textarea name="availabilityNotes" rows="2" maxlength="500">{{p.availabilityNotes}}</textarea>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Favorite music (up to 5 each, one per line)</legend>
+    <label>Albums <textarea name="favAlbums" rows="5">{{lists.favAlbums}}</textarea></label>
+    <label>Songs <textarea name="favSongs" rows="5">{{lists.favSongs}}</textarea></label>
+    <label>Artists <textarea name="favArtists" rows="5">{{lists.favArtists}}</textarea></label>
+  </fieldset>
+
+  <button type="submit">Save</button>
+  <a href="/profile">Cancel</a>
+</form>
