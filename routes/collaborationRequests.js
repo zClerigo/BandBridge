@@ -116,7 +116,9 @@ function handleRequestError(res, e) {
         return res.status(409).json({ error: message });
     }
 
-
+    if (message === "Collaboration requests are unavailable between these users.") {
+        return res.status(403).json({ error: message });
+    }
 
     if (
         message === "Request not found or you do not have permission to view it." ||
@@ -256,6 +258,13 @@ router.get('/new/:recipientId', async (req, res) => {
             recipientId, true
         );
 
+        if (!(await collaborationRequestsData.canContactForCollaboration(
+            userId,
+            recipientId
+        ))) {
+            throw new Error("Collaboration requests are unavailable between these users.");
+        }
+
         return res.render('collaborationRequests/createRequest', {
             title: "Create Collaboration Request",
             recipientId: recipientId,
@@ -321,11 +330,19 @@ router.get('/:requestId', async (req, res) => {
             userId
         );
 
+        const canContact = ["pending", "needs_info"].includes(request.status) &&
+            await collaborationRequestsData.canContactForCollaboration(
+                request.senderId,
+                request.recipientId
+            );
+
         const canRespond =
+            canContact &&
             request.recipientId.equals(userId) &&
             ["pending", "needs_info"].includes(request.status);
 
         const canProvideInformation =
+            canContact &&
             request.senderId.equals(userId) &&
             request.status === "needs_info";
 

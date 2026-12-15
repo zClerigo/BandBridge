@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb';
 import { getCollection } from '../config/mongoCollections.js';
 import { validateString } from '../helpers.js';
+import { isBlockedBetween, UserSafetyError } from './userSafety.js';
 
 const collaborationRequests = getCollection('collaborationRequests');
 const users = getCollection('users');
@@ -32,6 +33,21 @@ function ensureCollaborationRequestIndex(collection) {
     });
 
     return collaborationRequestIndex;
+}
+
+export async function canContactForCollaboration(senderId, recipientId) {
+    try {
+        return !(await isBlockedBetween(
+            senderId.toString(),
+            recipientId.toString()
+        ));
+    } catch (error) {
+        if (error instanceof UserSafetyError && error.status === 404) {
+            return false;
+        }
+
+        throw error;
+    }
 }
 
 function validateId(id, name) {
@@ -258,6 +274,10 @@ export async function createCollaborationRequest(
         throw new Error("Unable to find the recipient.");
     }
 
+    if (!(await canContactForCollaboration(senderId, recipientId))) {
+        throw new Error("Collaboration requests are unavailable between these users.");
+    }
+
     if (bandId !== null) {
         const bandsCollection = await bands();
 
@@ -413,6 +433,22 @@ export async function updateCollaborationRequestStatus(
     }
 
     const requestCollection = await collaborationRequests();
+
+    const activeRequest = await requestCollection.findOne({
+        _id: requestId,
+        recipientId: recipientId,
+        status: {
+            $in: ["pending", "needs_info"]
+        }
+    });
+
+    if (activeRequest && !(await canContactForCollaboration(
+        activeRequest.senderId,
+        activeRequest.recipientId
+    ))) {
+        throw new Error("Collaboration requests are unavailable between these users.");
+    }
+
     const updatedRequest = await requestCollection.findOneAndUpdate(
         {
             _id: requestId,
@@ -467,6 +503,23 @@ export async function provideAdditionalInformation(
     }
 
     const requestCollection = await collaborationRequests();
+
+    const activeRequest = await requestCollection.findOne({
+        _id: requestId,
+        senderId: senderId,
+        status: "needs_info"
+    });
+
+    if (!activeRequest) {
+        throw new Error("Request not found or you cannot provide additional information.");
+    }
+
+    if (!(await canContactForCollaboration(
+        activeRequest.senderId,
+        activeRequest.recipientId
+    ))) {
+        throw new Error("Collaboration requests are unavailable between these users.");
+    }
 
     const updatedRequest = await requestCollection.findOneAndUpdate(
         {

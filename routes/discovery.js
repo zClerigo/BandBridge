@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { users } from '../data/index.js';
+import { users, collaborationRequestsData } from '../data/index.js';
 import { validateCoordinates } from '../helpers.js';
 
 const router = Router();
@@ -51,14 +51,27 @@ router.get('/', async (req, res) => {
       ? await users.getRecommendedMusicians(currentUser, filters)
       : await users.getMusiciansByFilters(filters);
     const markers = getMapMarkers(musicians);
+
+    // Collaboration request visibility implemented by Pratiksha Dadhania.
+    const musiciansWithRequestAccess = await Promise.all(
+      musicians.map(async (musicians) => ({
+        ...musicians,
+        canSendRequest: Boolean(
+          res.locals.user &&
+          musicians._id !== res.locals.user.id &&
+          await collaborationRequestsData.canContactForCollaboration(
+            res.locals.user.id,
+            musicians._id
+          )
+        )
+      }))
+    );
+
     res.render('discovery', {
       title: 'Discover Musicians',
 
       // Collaboration request visibility implemented by Pratiksha Dadhania.
-      musicians: musicians.map((musicians) => ({
-        ...musicians,
-        canSendRequest: Boolean(res.locals.user && musicians._id !== res.locals.user.id)
-      })),
+      musicians: musiciansWithRequestAccess,
       showDiscoveryMap: true,
       mapData: JSON.stringify(markers),
       hasMapMarkers: markers.length > 0,
