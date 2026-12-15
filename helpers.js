@@ -16,8 +16,9 @@ export function optionalString(value, name = 'Value', maxLength = 1000) {
 }
 
 export function validateObjectId(value, name = 'Id') {
-  if (value === undefined || value === null) throw `${name} is required.`;
-  const id = value.toString().trim();
+  if (value instanceof ObjectId) return value;
+  if (typeof value !== 'string') throw `${name} must be a string.`;
+  const id = value.trim();
   if (!/^[0-9a-fA-F]{24}$/.test(id)) throw `${name} is not a valid id.`;
   return new ObjectId(id);
 }
@@ -28,6 +29,13 @@ export function optionalUrl(value, name = 'URL') {
   if (!url.startsWith('http://') && !url.startsWith('https://')) {
     throw `${name} must start with http:// or https://.`;
   }
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw `${name} must be a valid URL.`;
+  }
+  if (!parsed.hostname) throw `${name} must be a valid URL.`;
   return url;
 }
 
@@ -43,6 +51,7 @@ export function parseList(value, separator = ',', max = 50) {
   if (items.length > max) throw `Lists can have at most ${max} items.`;
   return items;
 }
+
 function validateCoordinate(value, name, limit) {
   if (!Number.isFinite(value)) {
     throw new TypeError(`${name} must be a finite number.`);
