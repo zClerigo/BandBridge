@@ -6,6 +6,8 @@ import postsRouter, { handlePostsError } from './posts.js';
 import userSafetyRoutes, { handleUserSafetyRequestError, showBlockedUsers } from './userSafety.js';
 import profileRoutes from './profile.js';
 import { requireAuthentication } from '../middleware/authentication.js';
+//Bands router imported by Pratiksha Dadhania.
+import bandsRouter from './bands.js';
 
 export default function configureRoutes(app) {
   app.get('/', (_req, res) => {
@@ -21,4 +23,6 @@ export default function configureRoutes(app) {
   app.get('/blocked-users', requireAuthentication, showBlockedUsers);
   app.use('/users', userSafetyRoutes, handleUserSafetyRequestError);
   app.use('/posts', postsRouter, handlePostsError);
+  //Bands routes registered by Pratiksha Dadhania.
+  app.use('/bands', requireAuthentication, bandsRouter);
 }
