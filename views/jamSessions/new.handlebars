@@ -1,0 +1,43 @@
+<h1>New session</h1>
+<p><a href="/jam-sessions">Back to your sessions</a></p>
+
+{{#if error}}<p role="alert">{{error}}</p>{{/if}}
+
+<form action="/jam-sessions" method="post">
+  <label for="title">Title</label>
+  <input id="title" name="title" maxlength="100" required value="{{form.title}}">
+
+  <label for="sessionType">Type</label>
+  <select id="sessionType" name="sessionType">
+    {{#each typeOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+  </select>
+
+  <label for="date">Date</label>
+  <input id="date" name="date" type="date" required value="{{form.date}}">
+
+  <label for="startTime">Start time</label>
+  <input id="startTime" name="startTime" type="time" required value="{{form.startTime}}">
+
+  <label for="endTime">End time</label>
+  <input id="endTime" name="endTime" type="time" required value="{{form.endTime}}">
+
+  <label for="venueName">Venue name</label>
+  <input id="venueName" name="venueName" maxlength="100" required value="{{form.venueName}}">
+
+  <label for="city">City</label>
+  <input id="city" name="city" maxlength="100" required value="{{form.city}}">
+
+  <label for="state">State</label>
+  <input id="state" name="state" maxlength="50" required value="{{form.state}}">
+
+  <label for="description">Description (optional)</label>
+  <textarea id="description" name="description" maxlength="1000">{{form.description}}</textarea>
+
+  <label for="bandId">Band ID (optional)</label>
+  <input id="bandId" name="bandId" value="{{form.bandId}}">
+
+  <label for="collaborationRequestId">Collaboration request ID (optional)</label>
+  <input id="collaborationRequestId" name="collaborationRequestId" value="{{form.collaborationRequestId}}">
+
+  <button type="submit">Create session</button>
+</form>
