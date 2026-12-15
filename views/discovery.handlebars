@@ -45,7 +45,13 @@
   <h2 id="discovery-results">Musician Results</h2>
   {{#each musicians}}
     <article class="musician-card">
-      <h3>{{firstName}} {{lastName}}</h3>
+      <h3>
+        {{#if profileUrl}}
+          <a href="{{profileUrl}}">{{firstName}} {{lastName}}</a>
+        {{else}}
+          {{firstName}} {{lastName}}
+        {{/if}}
+      </h3>
       <p>{{location.city}}, {{location.state}}</p>
       <p>{{musicianProfile.bio}}</p>
       <p><strong>Instruments:</strong> {{#each musicianProfile.instruments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>

@@ -61,6 +61,7 @@ router.get('/', async (req, res) => {
       title: 'Discover Musicians',
       musicians: musicians.map((musician) => ({
         ...musician,
+        profileUrl: objectIdPattern.test(musician._id) ? `/profile/${musician._id}` : null,
         canMessage: contactIds.has(musician._id.toLowerCase())
       })),
       showDiscoveryMap: true,
