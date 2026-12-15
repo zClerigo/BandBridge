@@ -10,8 +10,8 @@
 
   <fieldset>
     <legend>Location (city and state only)</legend>
-    <label>City <input type="text" name="city" value="{{user.location.city}}" maxlength="100"></label>
-    <label>State <input type="text" name="state" value="{{user.location.state}}" maxlength="50"></label>
+    <label>City <input type="text" name="city" value="{{profileUser.location.city}}" maxlength="100"></label>
+    <label>State <input type="text" name="state" value="{{profileUser.location.state}}" maxlength="50"></label>
   </fieldset>
 
   <label>Instruments played (comma separated)
@@ -63,10 +63,14 @@
     <legend>Availability</legend>
     {{#each days}}
       <div class="avail-row">
-        <label><input type="checkbox" name="avail_{{day}}" {{#if checked}}checked{{/if}}> {{day}}</label>
-        <input type="time" name="start_{{day}}" value="{{startTime}}">
-        to
-        <input type="time" name="end_{{day}}" value="{{endTime}}">
+        <label for="avail_{{day}}">
+          <input type="checkbox" id="avail_{{day}}" name="avail_{{day}}" {{#if checked}}checked{{/if}}>
+          Available on {{day}}
+        </label>
+        <label for="start_{{day}}">{{day}} start time</label>
+        <input type="time" id="start_{{day}}" name="start_{{day}}" value="{{startTime}}">
+        <label for="end_{{day}}">{{day}} end time</label>
+        <input type="time" id="end_{{day}}" name="end_{{day}}" value="{{endTime}}">
       </div>
     {{/each}}
     <label>Scheduling notes (optional)

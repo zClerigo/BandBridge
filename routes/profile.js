@@ -1,21 +1,45 @@
 import { Router } from 'express';
-import { usersData, postsData } from '../data/index.js';
-import { SKILL_LEVELS, DAYS } from '../data/users.js';
+import { profilesData, postsData } from '../data/index.js';
+import { SKILL_LEVELS, DAYS } from '../data/profiles.js';
 import { optionalString, optionalUrl, parseList } from '../helpers.js';
+import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// stub authhh CHANGE LATER
-function requireLogin(req, res, next) {
-  if (!req.session.userId) {
-    return res.status(401).render('error', { title: 'Sign in', error: 'You need to be signed in.' });
-  }
-  next();
+function currentUserId(req) {
+  return req.session.user ? req.session.user.id : '';
 }
 
 function fail(res, status, e) {
-  const message = typeof e === 'string' ? e : e.message;
-  res.status(status).render('error', { title: 'Error', error: message });
+  if (typeof e === 'string') {
+    return res.status(status).render('error', { title: 'Error', error: e });
+  }
+  if (e && e.status >= 400 && e.status < 500) {
+    return res.status(e.status).render('error', { title: 'Error', error: e.message });
+  }
+  console.error(e);
+  res.status(500).render('error', { title: 'Error', error: 'Something went wrong. Please try again.' });
+}
+
+function withDefaults(user) {
+  const p = user.musicianProfile || {};
+  const fav = p.favorites || {};
+  user.location = user.location || { city: '', state: '' };
+  user.musicianProfile = {
+    profilePicture: p.profilePicture || '',
+    bio: p.bio || '',
+    instruments: p.instruments || [],
+    skillLevel: p.skillLevel || '',
+    genres: p.genres || [],
+    interests: p.interests || [],
+    equipment: p.equipment || [],
+    availability: p.availability || [],
+    availabilityNotes: p.availabilityNotes || '',
+    collaborationGoals: p.collaborationGoals || [],
+    favorites: { albums: fav.albums || [], songs: fav.songs || [], artists: fav.artists || [] }
+  };
+  return user;
 }
 
 function availabilityRows(availability) {
@@ -41,7 +65,7 @@ function parseAvailability(body) {
     if (!body['avail_' + day]) continue;
     const startTime = optionalString(body['start_' + day], day + ' start', 5);
     const endTime = optionalString(body['end_' + day], day + ' end', 5);
-    if (!/^\d\d:\d\d$/.test(startTime) || !/^\d\d:\d\d$/.test(endTime)) {
+    if (!TIME_PATTERN.test(startTime) || !TIME_PATTERN.test(endTime)) {
       throw `${day} needs a start and end time.`;
     }
     if (startTime >= endTime) throw `${day}: end time must be after start time.`;
@@ -50,13 +74,16 @@ function parseAvailability(body) {
   return result;
 }
 
-// Users created before matching preferences existed won't have this field.
 function getMatchingPreferences(user) {
-  if (user.matchingPreferences) return user.matchingPreferences;
-  return { preferredInstruments: [], preferredGenres: [], preferredSkillLevels: [], preferredCities: [] };
+  const m = user.matchingPreferences || {};
+  return {
+    preferredInstruments: m.preferredInstruments || [],
+    preferredGenres: m.preferredGenres || [],
+    preferredSkillLevels: m.preferredSkillLevels || [],
+    preferredCities: m.preferredCities || []
+  };
 }
 
-// Builds { location, profile, matchingPreferences } from the submitted form, throwing a string if invalid.
 function parseProfileForm(body) {
   const skillLevel = optionalString(body.skillLevel, 'Skill level', 20);
   if (skillLevel !== '' && !SKILL_LEVELS.includes(skillLevel)) {
@@ -96,14 +123,13 @@ function parseProfileForm(body) {
   return { location: location, profile: profile, matchingPreferences: matchingPreferences };
 }
 
-
-router.get('/', requireLogin, (req, res) => {
-  res.redirect('/profile/' + req.session.userId);
+router.get('/', requireAuthentication, (req, res) => {
+  res.redirect('/profile/' + currentUserId(req));
 });
 
-router.get('/edit', requireLogin, async (req, res) => {
+router.get('/edit', requireAuthentication, async (req, res) => {
   try {
-    const user = await usersData.getUserById(req.session.userId);
+    const user = withDefaults(await profilesData.getUserById(currentUserId(req)));
     const p = user.musicianProfile;
     const skillOptions = [];
     for (let i = 0; i < SKILL_LEVELS.length; i++) {
@@ -116,7 +142,7 @@ router.get('/edit', requireLogin, async (req, res) => {
     }
     res.render('editProfile', {
       title: 'Edit profile',
-      user: user,
+      profileUser: user,
       p: p,
       skillOptions: skillOptions,
       prefSkillOptions: prefSkillOptions,
@@ -140,49 +166,28 @@ router.get('/edit', requireLogin, async (req, res) => {
   }
 });
 
-router.post('/edit', requireLogin, async (req, res) => {
+router.post('/edit', requireAuthentication, async (req, res) => {
   try {
     const form = parseProfileForm(req.body);
-    await usersData.updateProfile(req.session.userId, form.location, form.profile, form.matchingPreferences);
+    await profilesData.updateProfile(currentUserId(req), form.location.city, form.location.state, form.profile, form.matchingPreferences);
     res.redirect('/profile');
   } catch (e) {
     fail(res, 400, e);
   }
 });
 
-router.post('/posts', requireLogin, async (req, res) => {
+router.post('/posts', requireAuthentication, async (req, res) => {
   try {
-    await postsData.createPost(req.session.userId, req.body.content, req.body.mediaUrl);
+    await postsData.createNewPost(currentUserId(req), req.body.content, req.body.mediaUrl);
     res.redirect('/profile');
   } catch (e) {
     fail(res, 400, e);
   }
 });
 
-router.get('/posts/:postId/edit', requireLogin, async (req, res) => {
+router.post('/posts/:postId/delete', requireAuthentication, async (req, res) => {
   try {
-    const post = await postsData.getPostById(req.params.postId);
-    if (post.authorId.toString() !== req.session.userId.toString()) {
-      return fail(res, 403, 'Not your post.');
-    }
-    res.render('editPost', { title: 'Edit post', post: post });
-  } catch (e) {
-    fail(res, 404, e);
-  }
-});
-
-router.post('/posts/:postId/edit', requireLogin, async (req, res) => {
-  try {
-    await postsData.updatePost(req.params.postId, req.session.userId, req.body.content, req.body.mediaUrl);
-    res.redirect('/profile');
-  } catch (e) {
-    fail(res, 400, e);
-  }
-});
-
-router.post('/posts/:postId/delete', requireLogin, async (req, res) => {
-  try {
-    await postsData.deletePost(req.params.postId, req.session.userId);
+    await postsData.deleteExistingPost(req.params.postId, currentUserId(req));
     res.redirect('/profile');
   } catch (e) {
     fail(res, 400, e);
@@ -191,8 +196,8 @@ router.post('/posts/:postId/delete', requireLogin, async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
-    const user = await usersData.getUserById(req.params.id);
-    const posts = await postsData.getPostsByAuthor(req.params.id);
+    const user = withDefaults(await profilesData.getUserById(req.params.id));
+    const posts = await postsData.findPostsByAuthor(req.params.id);
     const p = user.musicianProfile;
     const fav = p.favorites;
 
@@ -210,11 +215,11 @@ router.get('/:id', async (req, res) => {
 
     res.render('profile', {
       title: user.firstName + ' ' + user.lastName,
-      user: user,
+      profileUser: user,
       p: p,
       posts: posts,
       m: getMatchingPreferences(user),
-      isOwner: !!req.session.userId && user._id.toString() === req.session.userId.toString(),
+      isOwner: user._id.toString() === currentUserId(req),
       hasFavorites: fav.albums.length > 0 || fav.songs.length > 0 || fav.artists.length > 0,
       availabilitySummary: availabilitySummary
     });
