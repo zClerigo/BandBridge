@@ -1,8 +1,13 @@
 import { ObjectId } from 'mongodb';
 import { getCollection } from '../config/mongoCollections.js';
 import { isBlockedBetween } from './userSafety.js';
+import { BandError, getBandById } from './bands.js';
+import { findCollaborationRequestById } from './collaborationRequests.js';
+import { getSessionForUser } from './jamSessions.js';
+import { getConversationParticipant, MessagingError } from './messages.js';
 
 const notifications = getCollection('notifications');
+const pageSize = 100;
 
 export const NOTIFICATION_TYPES = ['message', 'collaboration_request', 'band_invite', 'jam_session', 'booking'];
 
@@ -72,10 +77,17 @@ export async function notify(recipientId, senderId, type, message, relatedId) {
   }
 }
 
-export async function getNotificationsForUser(userId) {
+export async function getNotificationsForUser(userId, requestedPage) {
   userId = checkId(userId, 'User id');
+  const number = typeof requestedPage === 'string' && /^[1-9]\d*$/.test(requestedPage) ? Number(requestedPage) : 1;
+  const page = Number.isSafeInteger(number * pageSize) ? number : 1;
   const col = await notifications();
-  return await col.find({ recipientId: userId }).sort({ createdAt: -1 }).limit(100).toArray();
+  const list = await col.find({ recipientId: userId })
+    .sort({ isRead: 1, createdAt: -1, _id: -1 })
+    .skip((page - 1) * pageSize)
+    .limit(pageSize + 1)
+    .toArray();
+  return { list: list.slice(0, pageSize), page, hasNext: list.length > pageSize };
 }
 
 export async function countUnread(userId) {
@@ -92,14 +104,36 @@ export async function setRead(notificationId, userId, isRead) {
   if (result.matchedCount === 0) throw 'Notification not found.';
 }
 
+async function availableLink({ type, senderId, relatedId }, userId) {
+  if (!NOTIFICATION_TYPES.includes(type)) return null;
+  try {
+    if (type === 'jam_session' && relatedId &&
+        !await getSessionForUser(relatedId, userId, { allowMissing: true })) return null;
+    if (type === 'collaboration_request' && relatedId &&
+        !await findCollaborationRequestById(relatedId.toHexString(), userId.toHexString(), { allowMissing: true })) return null;
+    if (type === 'band_invite' && relatedId) await getBandById(relatedId, userId);
+    if ((type === 'message' || type === 'booking') && senderId) {
+      await getConversationParticipant(userId.toHexString(), senderId.toHexString());
+    }
+    return linkFor(type, senderId, relatedId);
+  } catch (error) {
+    if (error instanceof BandError && error.status === 404) return null;
+    if (error instanceof MessagingError && [400, 404].includes(error.status)) return null;
+    throw error;
+  }
+}
+
 export async function openNotification(notificationId, userId) {
-  await setRead(notificationId, userId, true);
+  notificationId = checkId(notificationId, 'Notification id');
+  userId = checkId(userId, 'User id');
   const col = await notifications();
-  const found = await col.findOne({ _id: checkId(notificationId, 'Notification id') }, { projection: { link: 1 } });
+  const found = await col.findOneAndUpdate(
+    { _id: notificationId, recipientId: userId },
+    { $set: { isRead: true } },
+    { projection: { type: 1, senderId: 1, relatedId: 1 } }
+  );
   if (!found) throw 'Notification not found.';
-  const link = typeof found.link === 'string' ? found.link : '';
-  if (!link.startsWith('/') || link.startsWith('//')) return '/notifications';
-  return link;
+  return availableLink(found, userId);
 }
 
 export async function markAllRead(userId) {

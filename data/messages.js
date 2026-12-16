@@ -53,6 +53,11 @@ async function findOtherUser(ownId, otherId) {
   return participants.find((user) => user._id.equals(otherId));
 }
 
+export async function getConversationParticipant(userId, otherUserId) {
+  const { ownId, otherId } = parseParticipants(userId, otherUserId);
+  return publicUser(await findOtherUser(ownId, otherId));
+}
+
 export async function sendMessage(senderId, recipientId, content) {
   const text = typeof content === 'string' ? content.trim() : '';
   if (!text || text.length > maxMessageLength) {
