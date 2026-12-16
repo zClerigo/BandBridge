@@ -225,7 +225,12 @@ router.get('/:id', async (req, res) => {
         feedback: req.query.blockStatus === blockStatus ? `User ${blockStatus}.` : null
       };
     }
-    const teacher = await teachersData.getTeacherByUserId(profileId);
+    let teacher = null;
+    try {
+      teacher = await teachersData.getTeacherByUserId(profileId);
+    } catch (e) {
+      console.error('Unable to load teacher information for profile.', e);
+    }
     res.render('profile', {
       title: user.firstName + ' ' + user.lastName,
       isTeacher: !!teacher,
