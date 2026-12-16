@@ -4,7 +4,7 @@ import { isBlockedBetween } from './userSafety.js';
 
 const notifications = getCollection('notifications');
 
-export const NOTIFICATION_TYPES = ['message', 'collaboration_request', 'band_invite', 'jam_session'];
+export const NOTIFICATION_TYPES = ['message', 'collaboration_request', 'band_invite', 'jam_session', 'booking'];
 
 function checkId(id, name) {
   if (id instanceof ObjectId) return id;
@@ -20,7 +20,7 @@ function checkOptionalId(id, name) {
 }
 
 function linkFor(type, senderId, relatedId) {
-  if (type === 'message') return senderId ? '/messages/' + senderId.toHexString() : '/messages';
+  if (type === 'message' || type === 'booking') return senderId ? '/messages/' + senderId.toHexString() : '/messages';
   if (type === 'jam_session') return relatedId ? '/jam-sessions/' + relatedId.toHexString() : '/jam-sessions';
   if (type === 'collaboration_request') return relatedId ? '/collaboration-requests/' + relatedId.toHexString() : '/collaboration-requests';
   return relatedId ? '/bands/' + relatedId.toHexString() : '/bands';
