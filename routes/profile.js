@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { profilesData, postsData, teachersData, userSafety } from '../data/index.js';
 import { SKILL_LEVELS, DAYS } from '../data/profiles.js';
-import { optionalString, optionalUrl, parseList } from '../helpers.js';
+import { isUsStateCode, optionalString, optionalUrl, parseList } from '../helpers.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
@@ -91,8 +91,11 @@ function parseProfileForm(body) {
   }
   const location = {
     city: optionalString(body.city, 'City', 100),
-    state: optionalString(body.state, 'State', 50)
+    state: optionalString(body.state, 'State', 2).toUpperCase()
   };
+  if (location.state && !isUsStateCode(location.state)) {
+    throw 'Enter a valid two-letter US state abbreviation.';
+  }
   const profile = {
     profilePicture: optionalUrl(body.profilePicture, 'Profile picture URL'),
     bio: optionalString(body.bio, 'Bio', 1000),
@@ -217,13 +220,20 @@ router.get('/:id', async (req, res) => {
     const isOwner = profileId === viewerId;
     let contact;
     if (viewerId && !isOwner) {
-      const { hasBlocked, isBlocked } = await userSafety.getBlockState(viewerId, profileId);
-      const blockStatus = hasBlocked ? 'blocked' : 'unblocked';
-      contact = {
-        hasBlocked,
-        canMessage: !isBlocked,
-        feedback: req.query.blockStatus === blockStatus ? `User ${blockStatus}.` : null
-      };
+      const state = await userSafety.getBlockState(viewerId, profileId, { allowMissingActor: true });
+      if (state) {
+        const { hasBlocked, isBlocked } = state;
+        const blockStatus = hasBlocked ? 'blocked' : 'unblocked';
+        contact = { hasBlocked, canMessage: !isBlocked };
+        const feedback = req.session.profileBlockFeedback;
+        if (feedback?.profileId === profileId) {
+          delete req.session.profileBlockFeedback;
+          if (feedback.status === blockStatus) contact.feedback = `User ${blockStatus}.`;
+        }
+      } else {
+        res.locals.user = null;
+        delete res.locals.accountName;
+      }
     }
     let teacher = null;
     try {

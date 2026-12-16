@@ -1,7 +1,7 @@
 // This file is implemented by Pratiksha Dadhania.
 
 import { getCollection } from '../config/mongoCollections.js';
-import { validateString, validateObjectId } from '../helpers.js';
+import { isUsStateCode, validateString, validateObjectId } from '../helpers.js';
 import { isBlockedBetween } from './userSafety.js';
 import { runForContactPair } from './contactPairQueue.js';
 import { ObjectId } from 'mongodb';
@@ -20,10 +20,6 @@ const validPositionStatuses = [
     "open",
     "filled"
 ];
-
-const validStateCodes = new Set(
-    "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ")
-);
 
 export class BandError extends Error {
     constructor(status, message) {
@@ -89,7 +85,7 @@ function validateBandDetails(details) {
         details.location?.state, "State", 2
     ).toUpperCase();
 
-    if (!validStateCodes.has(state)) {
+    if (!isUsStateCode(state)) {
         throw new BandError(400, "Invalid US state abbreviation.");
     }
 
