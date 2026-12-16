@@ -85,7 +85,9 @@ router.get('/', async (req, res) => {
       musicians: musicians.map((musician) => ({
         ...musician,
         profileUrl: objectIdPattern.test(musician._id) ? `/profile/${musician._id}` : null,
-        canMessage: contactIds.has(musician._id.toLowerCase())
+        canMessage: contactIds.has(musician._id.toLowerCase()),
+        // Collaboration request visibility implemented by Pratiksha Dadhania.
+        canSendRequest: contactIds.has(musician._id.toLowerCase())
       })),
       showDiscoveryMap: true,
       mapData: JSON.stringify(markers),
