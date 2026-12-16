@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { profilesData, postsData, userSafety } from '../data/index.js';
+import { profilesData, postsData, teachersData, userSafety } from '../data/index.js';
 import { SKILL_LEVELS, DAYS } from '../data/profiles.js';
 import { optionalString, optionalUrl, parseList } from '../helpers.js';
 import { requireAuthentication } from '../middleware/authentication.js';
@@ -225,9 +225,15 @@ router.get('/:id', async (req, res) => {
         feedback: req.query.blockStatus === blockStatus ? `User ${blockStatus}.` : null
       };
     }
-
+    let teacher = null;
+    try {
+      teacher = await teachersData.getTeacherByUserId(profileId);
+    } catch (e) {
+      console.error('Unable to load teacher information for profile.', e);
+    }
     res.render('profile', {
       title: user.firstName + ' ' + user.lastName,
+      isTeacher: !!teacher,
       profileUser: user,
       p: p,
       posts: posts,

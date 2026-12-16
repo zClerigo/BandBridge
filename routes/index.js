@@ -11,6 +11,7 @@ import { requireAuthentication } from '../middleware/authentication.js';
 import bandsRouter from './bands.js';
 import jamSessionRoutes from './jamSessions.js';
 import jamCalendarRoutes from './jamCalendar.js';
+import teacherRoutes from './teachers.js';
 import notificationRoutes, { exposeUnreadCount } from './notifications.js';
 
 // Collaboration requests router imported by Pratiksha Dadhania.
@@ -34,11 +35,13 @@ export default function configureRoutes(app) {
   app.get('/blocked-users', requireAuthentication, showBlockedUsers);
   app.use('/users', userSafetyRoutes, handleUserSafetyRequestError);
   app.use('/posts', postsRouter, handlePostsError);
-  app.use('/jam-sessions/calendar', jamCalendarRoutes);
 
   // Bands routes registered by Pratiksha Dadhania.
   app.use('/bands', requireAuthentication, bandsRouter);
+  app.use('/jam-sessions/calendar', jamCalendarRoutes);
   app.use('/jam-sessions', jamSessionRoutes);
+  app.use('/teachers', teacherRoutes);
+
   // Collaboration requests routes registered by Pratiksha Dadhania.
   app.use('/collaboration-requests', collaborationRequestsRouter, handleCollaborationRequestBodyError);
   app.use('/notifications', notificationRoutes);

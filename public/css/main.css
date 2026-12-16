@@ -372,6 +372,37 @@ main {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.teacher-filter-form, .teacher-form {
+  display: grid;
+  gap: .5rem;
+  max-width: 32rem;
+}
+
+.teacher-list {
+  list-style: none;
+  padding: 0;
+}
+
+.teacher-card {
+  border: 1px solid #d1d5db;
+  border-radius: .5rem;
+  padding: .75rem 1rem;
+  margin: 1rem 0;
+}
+
+.teacher-card h3 {
+  margin: 0 0 .25rem;
+}
+
+.teacher-description {
+  white-space: pre-line;
+}
+
+.teacher-details dt {
+  font-weight: bold;
+  margin-top: .5rem;
+}
 /* Bands styling implemented by Pratiksha Dadhania. */
 
 .band-section {
