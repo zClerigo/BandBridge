@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { messaging } from '../data/index.js';
+import { messaging, notificationsData } from '../data/index.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
@@ -60,6 +60,8 @@ router.get('/:userId', async (req, res) => {
 router.post('/:userId', async (req, res) => {
   try {
     const message = await messaging.sendMessage(req.session.user.id, req.params.userId, req.body?.content);
+    const senderName = req.session.user.firstName + ' ' + req.session.user.lastName;
+    await notificationsData.notify(message.recipientId, message.senderId, 'message', senderName + ' sent you a message.', message.id);
     return res.redirect(303, `/messages/${message.recipientId}`);
   } catch (error) {
     return handleMessagingError(error, res);

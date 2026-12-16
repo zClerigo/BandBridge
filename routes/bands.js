@@ -1,10 +1,20 @@
 //This file is implemented by Pratiksha Dadhania.
 
 import { Router } from 'express';
-import { bandsData, users, messaging, userSafety } from '../data/index.js';
+import { bandsData, users, messaging, userSafety, notificationsData } from '../data/index.js';
 import { validateString } from '../helpers.js';
 
 const router = Router();
+
+async function notifyAboutBand(req, bandId, recipientId, type, buildMessage) {
+    try {
+        const band = await bandsData.getBandById(bandId, req.session.user.id);
+        const name = req.session.user.firstName + ' ' + req.session.user.lastName;
+        await notificationsData.notify(recipientId || band.createdBy, req.session.user.id, type, buildMessage(band, name), band._id);
+    } catch (e) {
+        console.error('Unable to send band notification.', e);
+    }
+}
 
 function getBandDetails(body) {
     return {
@@ -179,6 +189,9 @@ router.post('/:bandId/invite', async (req, res) => {
         bandId, userId, body.invitedUserId, body.role
     );
 
+    await notifyAboutBand(req, bandId, body.invitedUserId, 'band_invite',
+        (band, name) => name + ' invited you to join ' + band.name + ' as ' + String(body.role).trim() + '.');
+
     res.redirect(303, `/bands/${bandId}`);
 });
 
@@ -190,6 +203,9 @@ router.post('/:bandId/invitations/respond', async (req, res) => {
     await bandsData.respondToBandInvitation(
         bandId, userId, body.status
     );
+
+    await notifyAboutBand(req, bandId, null, 'band_invite',
+        (band, name) => name + (body.status === 'accepted' ? ' accepted' : ' declined') + ' your invitation to join ' + band.name + '.');
 
     res.redirect(303, '/bands');
 });
@@ -320,6 +336,10 @@ router.post('/:bandId/book', async (req, res) => {
     const message = `Booking inquiry for ${band.name}:\n\n${bookingDetails}`;
 
     await messaging.sendMessage(userId, recipientId, message);
+
+    const senderName = req.session.user.firstName + ' ' + req.session.user.lastName;
+    await notificationsData.notify(recipientId, userId, 'booking',
+        senderName + ' sent a booking inquiry for ' + band.name + '.', null);
 
     res.redirect(303, `/messages/${recipientId}`);
 });

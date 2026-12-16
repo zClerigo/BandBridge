@@ -10,6 +10,7 @@ import { requireAuthentication } from '../middleware/authentication.js';
 // Bands router imported by Pratiksha Dadhania.
 import bandsRouter from './bands.js';
 import jamSessionRoutes from './jamSessions.js';
+import notificationRoutes, { exposeUnreadCount } from './notifications.js';
 
 // Collaboration requests router imported by Pratiksha Dadhania.
 import collaborationRequestsRouter, {
@@ -17,6 +18,8 @@ import collaborationRequestsRouter, {
 } from './collaborationRequests.js';
 
 export default function configureRoutes(app) {
+  app.use(exposeUnreadCount);
+
   app.get('/', (_req, res) => {
     res.render('home', { title: 'BandBridge' });
   });
@@ -34,7 +37,7 @@ export default function configureRoutes(app) {
   // Bands routes registered by Pratiksha Dadhania.
   app.use('/bands', requireAuthentication, bandsRouter);
   app.use('/jam-sessions', jamSessionRoutes);
-
   // Collaboration requests routes registered by Pratiksha Dadhania.
   app.use('/collaboration-requests', collaborationRequestsRouter, handleCollaborationRequestBodyError);
+  app.use('/notifications', notificationRoutes);
 }

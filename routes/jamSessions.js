@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { jamSessionsData } from '../data/index.js';
+import { jamSessionsData, notificationsData } from '../data/index.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
@@ -124,6 +124,16 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+async function notifyAboutSession(req, recipientId, buildMessage) {
+  try {
+    const s = await jamSessionsData.getSessionById(req.params.id);
+    const name = req.session.user.firstName + ' ' + req.session.user.lastName;
+    await notificationsData.notify(recipientId || s.hostId, req.session.user.id, 'jam_session', buildMessage(s, name), s._id);
+  } catch (e) {
+    console.error('Unable to send jam session notification.', e);
+  }
+}
+
 function backWithError(req, res, e) {
   if (typeof e !== 'string') return fail(res, 500, e);
   res.redirect(303, '/jam-sessions/' + req.params.id + '?error=' + encodeURIComponent(e));
@@ -131,7 +141,8 @@ function backWithError(req, res, e) {
 
 router.post('/:id/invite', async (req, res) => {
   try {
-    await jamSessionsData.inviteByEmail(req.params.id, req.session.user.id, (req.body || {}).email);
+    const inviteeId = await jamSessionsData.inviteByEmail(req.params.id, req.session.user.id, (req.body || {}).email);
+    await notifyAboutSession(req, inviteeId, (s, name) => name + ' invited you to "' + s.title + '" on ' + s.date + '.');
     res.redirect(303, '/jam-sessions/' + req.params.id);
   } catch (e) {
     backWithError(req, res, e);
@@ -149,7 +160,9 @@ router.post('/:id/attendees/:userId/remove', async (req, res) => {
 
 router.post('/:id/rsvp', async (req, res) => {
   try {
-    await jamSessionsData.setRsvp(req.params.id, req.session.user.id, (req.body || {}).rsvpStatus);
+    const rsvpStatus = (req.body || {}).rsvpStatus;
+    await jamSessionsData.setRsvp(req.params.id, req.session.user.id, rsvpStatus);
+    await notifyAboutSession(req, null, (s, name) => name + ' RSVP\'d "' + RSVP_LABELS[rsvpStatus] + '" to "' + s.title + '".');
     res.redirect(303, '/jam-sessions/' + req.params.id);
   } catch (e) {
     backWithError(req, res, e);
