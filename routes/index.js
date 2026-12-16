@@ -10,6 +10,7 @@ import { requireAuthentication } from '../middleware/authentication.js';
 // Bands router imported by Pratiksha Dadhania.
 import bandsRouter from './bands.js';
 import jamSessionRoutes from './jamSessions.js';
+import teacherRoutes from './teachers.js';
 import notificationRoutes, { exposeUnreadCount } from './notifications.js';
 
 // Collaboration requests router imported by Pratiksha Dadhania.
@@ -37,6 +38,8 @@ export default function configureRoutes(app) {
   // Bands routes registered by Pratiksha Dadhania.
   app.use('/bands', requireAuthentication, bandsRouter);
   app.use('/jam-sessions', jamSessionRoutes);
+  app.use('/teachers', teacherRoutes);
+
   // Collaboration requests routes registered by Pratiksha Dadhania.
   app.use('/collaboration-requests', collaborationRequestsRouter, handleCollaborationRequestBodyError);
   app.use('/notifications', notificationRoutes);

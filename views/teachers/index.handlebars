@@ -1,0 +1,58 @@
+<h1>Find a music teacher</h1>
+<p>Browse BandBridge musicians who offer lessons.{{#if isSignedIn}} Teachers near you are listed first.{{/if}}</p>
+
+{{#if isSignedIn}}
+  {{#if hasTeacherProfile}}
+    <p><a href="/teachers/me">View your teacher profile</a></p>
+  {{else}}
+    <p><a href="/teachers/me/edit">Offer lessons as a teacher</a></p>
+  {{/if}}
+{{/if}}
+
+<section aria-labelledby="teacher-filters">
+  <h2 id="teacher-filters">Filters</h2>
+  <form action="/teachers" method="get" class="teacher-filter-form">
+    <label for="filter-instrument">Instrument</label>
+    <input id="filter-instrument" type="text" name="instrument" maxlength="50" value="{{filters.instrument}}">
+
+    <label for="filter-skill">Skill level taught</label>
+    <select id="filter-skill" name="skillLevel">
+      <option value="">Any</option>
+      {{#each skillOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+    </select>
+
+    <label for="filter-format">Lesson format</label>
+    <select id="filter-format" name="lessonFormat">
+      <option value="">Any</option>
+      {{#each formatOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+    </select>
+
+    <label for="filter-city">City</label>
+    <input id="filter-city" type="text" name="city" maxlength="100" value="{{filters.city}}">
+
+    <label for="filter-state">State</label>
+    <input id="filter-state" type="text" name="state" maxlength="2" placeholder="NJ" value="{{filters.state}}">
+
+    <button type="submit">Search</button>
+    {{#if hasFilters}}<a href="/teachers">Clear filters</a>{{/if}}
+  </form>
+</section>
+
+<section aria-labelledby="teacher-results">
+  <h2 id="teacher-results">Teachers</h2>
+  {{#if teachers.length}}
+    <ul class="teacher-list">
+      {{#each teachers}}
+        <li class="teacher-card">
+          <h3><a href="/teachers/{{userId}}">{{name}}</a></h3>
+          <p>{{location.city}}, {{location.state}}{{#if proximityLabel}} · <strong>{{proximityLabel}}</strong>{{/if}}</p>
+          <p><strong>Teaches:</strong> {{#each instruments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+          <p><strong>Levels:</strong> {{#each skillLevels}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
+          <p><strong>Lessons:</strong> {{#each lessonFormats}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{#if rateLabel}} · {{rateLabel}}/hour{{/if}}</p>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p>No teachers match your search.</p>
+  {{/if}}
+</section>
