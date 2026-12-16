@@ -1,7 +1,7 @@
 // This file is implemented by Pratiksha Dadhania.
 import { Router } from 'express';
 import { ObjectId } from 'mongodb';
-import { collaborationRequestsData } from '../data/index.js';
+import { collaborationRequestsData, notificationsData } from '../data/index.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 
 const router = Router();
@@ -314,6 +314,14 @@ router.post('/', async (req, res) => {
             availability,
             message
         );
+        await notificationsData.notify(
+            newRequest.recipientId,
+            newRequest.senderId,
+            'collaboration_request',
+            `${req.session.user.firstName} ${req.session.user.lastName} sent you a collaboration request.`,
+            newRequest._id
+        );
+
         return res.status(201).json(formatRequest(newRequest));
 
     } catch (e) {
@@ -395,6 +403,14 @@ router.patch('/:requestId/status', async (req, res) => {
             status,
             informationRequest
         );
+        await notificationsData.notify(
+            updatedRequest.senderId,
+            updatedRequest.recipientId,
+            'collaboration_request',
+            `${req.session.user.firstName} ${req.session.user.lastName} ${updatedRequest.status === "needs_info" ? "requested more information about" : updatedRequest.status} your collaboration request.`,
+            updatedRequest._id
+        );
+
         return res.status(200).json(formatRequest(updatedRequest));
 
     } catch (e) {
@@ -425,6 +441,14 @@ router.patch('/:requestId/additional-information', async (req, res) => {
             senderId,
             additionalInformation
         );
+        await notificationsData.notify(
+            updatedRequest.recipientId,
+            updatedRequest.senderId,
+            'collaboration_request',
+            `${req.session.user.firstName} ${req.session.user.lastName} provided additional information for a collaboration request.`,
+            updatedRequest._id
+        );
+
         return res.status(200).json(formatRequest(updatedRequest));
     } catch (e) {
         return handleRequestError(res, e);

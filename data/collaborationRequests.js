@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { getCollection } from '../config/mongoCollections.js';
 import { validateString } from '../helpers.js';
 import { isBlockedBetween, UserSafetyError } from './userSafety.js';
+import { runForContactPair } from './contactPairQueue.js';
 
 const collaborationRequests = getCollection('collaborationRequests');
 const users = getCollection('users');
@@ -140,7 +141,7 @@ export async function createCollaborationRequest(
     const validSkillLevels = [
         "Beginner",
         "Intermediate",
-        "Advanced"
+        "Professional"
     ];
 
     if (!validSkillLevels.includes(roleNeeded.skillLevel)) {
@@ -274,78 +275,80 @@ export async function createCollaborationRequest(
         throw new Error("Unable to find the recipient.");
     }
 
-    if (!(await canContactForCollaboration(senderId, recipientId))) {
-        throw new Error("Collaboration requests are unavailable between these users.");
-    }
-
-    if (bandId !== null) {
-        const bandsCollection = await bands();
-
-        const band = await bandsCollection.findOne({
-            _id: bandId
-        });
-
-        if (!band) {
-            throw new Error("Band not found.");
+    return runForContactPair(senderId, recipientId, async () => {
+        if (!(await canContactForCollaboration(senderId, recipientId))) {
+            throw new Error("Collaboration requests are unavailable between these users.");
         }
 
-        const isCreator = band.createdBy.equals(senderId);
+        if (bandId !== null) {
+            const bandsCollection = await bands();
 
-        const isMember = band.members.some(
-            (member) => member.userId.equals(senderId)
-        );
+            const band = await bandsCollection.findOne({
+                _id: bandId
+            });
 
-        if (!isCreator && !isMember) {
-            throw new Error("You do not have permission to send requests for this band.");
-        }
-    }
+            if (!band) {
+                throw new Error("Band not found.");
+            }
 
-    const createdAt = new Date();
+            const isCreator = band.createdBy.equals(senderId);
 
-    const newRequest = {
-        senderId: senderId,
-        recipientId: recipientId,
-        bandId: bandId,
-        collaborationType: collaborationType,
-        genres: genres,
-        roleNeeded: roleNeeded,
-        location: location,
-        availability: availability,
-        message: message,
-        informationRequest: "",
-        additionalInformation: "",
-        status: "pending",
-        createdAt: createdAt,
-        updatedAt: createdAt
-    };
+            const isMember = band.members.some(
+                (member) => member.userId.equals(senderId)
+            );
 
-    const requestCollection = await collaborationRequests();
-
-    await ensureCollaborationRequestIndex(requestCollection);
-
-    let insertInfo;
-
-    try {
-        insertInfo = await requestCollection.insertOne(newRequest);
-    } catch (error) {
-        if (error.code === 11000 &&
-            error.keyPattern?.senderId === 1 &&
-            error.keyPattern?.recipientId === 1 &&
-            error.keyPattern?.bandId === 1 &&
-            error.keyPattern?.collaborationType === 1) {
-            throw new Error("An active collaboration request already exists.");
+            if (!isCreator && !isMember) {
+                throw new Error("You do not have permission to send requests for this band.");
+            }
         }
 
-        throw error;
-    }
+        const createdAt = new Date();
 
-    if (!insertInfo.acknowledged || !insertInfo.insertedId) {
-        throw new Error("Unable to create the collaboration request.");
-    }
+        const newRequest = {
+            senderId: senderId,
+            recipientId: recipientId,
+            bandId: bandId,
+            collaborationType: collaborationType,
+            genres: genres,
+            roleNeeded: roleNeeded,
+            location: location,
+            availability: availability,
+            message: message,
+            informationRequest: "",
+            additionalInformation: "",
+            status: "pending",
+            createdAt: createdAt,
+            updatedAt: createdAt
+        };
 
-    newRequest._id = insertInfo.insertedId;
+        const requestCollection = await collaborationRequests();
 
-    return newRequest;
+        await ensureCollaborationRequestIndex(requestCollection);
+
+        let insertInfo;
+
+        try {
+            insertInfo = await requestCollection.insertOne(newRequest);
+        } catch (error) {
+            if (error.code === 11000 &&
+                error.keyPattern?.senderId === 1 &&
+                error.keyPattern?.recipientId === 1 &&
+                error.keyPattern?.bandId === 1 &&
+                error.keyPattern?.collaborationType === 1) {
+                throw new Error("An active collaboration request already exists.");
+            }
+
+            throw error;
+        }
+
+        if (!insertInfo.acknowledged || !insertInfo.insertedId) {
+            throw new Error("Unable to create the collaboration request.");
+        }
+
+        newRequest._id = insertInfo.insertedId;
+
+        return newRequest;
+    });
 }
 
 export async function findCollaborationRequestById(requestId, userId) {
@@ -434,56 +437,69 @@ export async function updateCollaborationRequestStatus(
 
     const requestCollection = await collaborationRequests();
 
-    const activeRequest = await requestCollection.findOne({
+    const request = await requestCollection.findOne({
         _id: requestId,
-        recipientId: recipientId,
-        status: {
-            $in: ["pending", "needs_info"]
-        }
+        recipientId: recipientId
     });
 
-    if (activeRequest && !(await canContactForCollaboration(
-        activeRequest.senderId,
-        activeRequest.recipientId
-    ))) {
-        throw new Error("Collaboration requests are unavailable between these users.");
+    if (!request) {
+        throw new Error("Request not found, already finalized, or you do not have permission to respond.");
     }
 
-    const updatedRequest = await requestCollection.findOneAndUpdate(
-        {
+    return runForContactPair(request.senderId, request.recipientId, async () => {
+        const activeRequest = await requestCollection.findOne({
             _id: requestId,
             recipientId: recipientId,
             status: {
                 $in: ["pending", "needs_info"]
             }
-        },
-        {
-            $set: requestUpdates
-        },
-        {
-            returnDocument: 'after'
-        }
-    );
-
-    if (!updatedRequest) {
-        const finalizedRequest = await requestCollection.findOne({
-            _id: requestId,
-            recipientId: recipientId,
-            status: {
-                $in: ["accepted", "declined"]
-            }
         });
 
-        if (finalizedRequest) {
-            throw new Error("This collaboration request has already been finalized.");
+        if (activeRequest && !(await canContactForCollaboration(
+            activeRequest.senderId,
+            activeRequest.recipientId
+        ))) {
+            throw new Error("Collaboration requests are unavailable between these users.");
         }
-    }
 
-    if (!updatedRequest) {
-        throw new Error("Request not found, already finalized, or you do not have permission to respond.");
-    }
+        requestUpdates.updatedAt = new Date();
 
-    return updatedRequest;
+        const updatedRequest = activeRequest && await requestCollection.findOneAndUpdate(
+            {
+                _id: requestId,
+                recipientId: recipientId,
+                status: {
+                    $in: ["pending", "needs_info"]
+                }
+            },
+            {
+                $set: requestUpdates
+            },
+            {
+                returnDocument: 'after'
+            }
+        );
+
+        if (!updatedRequest) {
+            const finalizedRequest = await requestCollection.findOne({
+                _id: requestId,
+                recipientId: recipientId,
+                status: {
+                    $in: ["accepted", "declined"]
+                }
+            });
+
+            if (finalizedRequest) {
+                throw new Error("This collaboration request has already been finalized.");
+            }
+        }
+
+        if (!updatedRequest) {
+            throw new Error("Request not found, already finalized, or you do not have permission to respond.");
+        }
+
+        return updatedRequest;
+    });
 }
 
 export async function provideAdditionalInformation(
@@ -504,46 +520,57 @@ export async function provideAdditionalInformation(
 
     const requestCollection = await collaborationRequests();
 
-    const activeRequest = await requestCollection.findOne({
+    const request = await requestCollection.findOne({
         _id: requestId,
-        senderId: senderId,
-        status: "needs_info"
+        senderId: senderId
     });
 
-    if (!activeRequest) {
+    if (!request) {
         throw new Error("Request not found or you cannot provide additional information.");
     }
 
-    if (!(await canContactForCollaboration(
-        activeRequest.senderId,
-        activeRequest.recipientId
-    ))) {
-        throw new Error("Collaboration requests are unavailable between these users.");
-    }
-
-    const updatedRequest = await requestCollection.findOneAndUpdate(
-        {
+    return runForContactPair(request.senderId, request.recipientId, async () => {
+        const activeRequest = await requestCollection.findOne({
             _id: requestId,
             senderId: senderId,
             status: "needs_info"
-        },
-        {
-            $set: {
-                additionalInformation: additionalInformation,
-                status: "pending",
-                updatedAt: new Date()
-            }
-        },
-        {
-            returnDocument: 'after'
+        });
+
+        if (!activeRequest) {
+            throw new Error("Request not found or you cannot provide additional information.");
         }
-    );
 
-    if (!updatedRequest) {
-        throw new Error("Request not found or you cannot provide additional information.");
-    }
+        if (!(await canContactForCollaboration(
+            activeRequest.senderId,
+            activeRequest.recipientId
+        ))) {
+            throw new Error("Collaboration requests are unavailable between these users.");
+        }
 
-    return updatedRequest;
+        const updatedRequest = await requestCollection.findOneAndUpdate(
+            {
+                _id: requestId,
+                senderId: senderId,
+                status: "needs_info"
+            },
+            {
+                $set: {
+                    additionalInformation: additionalInformation,
+                    status: "pending",
+                    updatedAt: new Date()
+                }
+            },
+            {
+                returnDocument: 'after'
+            }
+        );
+
+        if (!updatedRequest) {
+            throw new Error("Request not found or you cannot provide additional information.");
+        }
+
+        return updatedRequest;
+    });
 }
 
 export async function getRequestUserName(userId, requireExisting = false) {
