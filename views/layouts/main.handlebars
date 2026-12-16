@@ -18,6 +18,7 @@
       {{#if user}}
         <span>{{accountName}}</span>
         <a href="/profile">My Profile</a>
+        <a href="/notifications">Notifications{{#if unreadNotifications}} ({{unreadNotifications}}){{/if}}</a>
         <a href="/messages">Messages</a>
         {{!-- Bands navigation added by Pratiksha Dadhania. --}}
         <a href="/bands">Bands</a>
