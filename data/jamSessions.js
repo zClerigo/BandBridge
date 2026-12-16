@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { getCollection, users } from '../config/mongoCollections.js';
+import { isUsStateCode } from '../helpers.js';
 import { emailCollation, normalizeEmail, CredentialValidationError } from './credentials.js';
 import { runForContactPair } from './contactPairQueue.js';
 import { isBlockedBetween } from './userSafety.js';
@@ -59,6 +60,8 @@ export function checkSessionInput(input) {
   const startTime = checkTime(input.startTime, 'Start time');
   const endTime = checkTime(input.endTime, 'End time');
   if (startTime >= endTime) throw 'End time must be after start time.';
+  const state = checkText(input.state, 'State', 2, true).toUpperCase();
+  if (!isUsStateCode(state)) throw 'Enter a valid two-letter US state abbreviation.';
   return {
     title: title,
     sessionType: sessionType,
@@ -68,7 +71,7 @@ export function checkSessionInput(input) {
     venueName: checkText(input.venueName, 'Venue name', 100, true),
     location: {
       city: checkText(input.city, 'City', 100, true),
-      state: checkText(input.state, 'State', 50, true)
+      state: state
     },
     description: checkText(input.description, 'Description', 1000, false),
     bandId: checkOptionalId(input.bandId, 'Band id'),
@@ -134,17 +137,19 @@ export async function createSession(hostId, input) {
   return result.insertedId;
 }
 
-export async function getSessionById(sessionId) {
+export async function getSessionById(sessionId, { allowMissing = false } = {}) {
   sessionId = checkId(sessionId, 'Session id');
   const col = await jamSessions();
   const session = await col.findOne({ _id: sessionId });
-  if (!session) throw 'Session not found.';
+  if (!session && !allowMissing) throw 'Session not found.';
   return session;
 }
 
-export async function getSessionForUser(sessionId, userId) {
-  const session = await getSessionById(sessionId);
+export async function getSessionForUser(sessionId, userId, { allowMissing = false } = {}) {
+  const session = await getSessionById(sessionId, { allowMissing });
+  if (!session) return null;
   if (!isHost(session, userId) && !findAttendee(session, userId)) {
+    if (allowMissing) return null;
     throw 'You are not part of this session.';
   }
   return session;
@@ -228,12 +233,14 @@ export async function setRsvp(sessionId, userId, rsvpStatus) {
   if (!RSVP_STATUSES.includes(rsvpStatus)) throw 'RSVP must be going, maybe, or declined.';
   const col = await jamSessions();
   const result = await col.updateOne(
-    { _id: sessionId, 'attendees.userId': userId },
+    { _id: sessionId, attendees: { $elemMatch: { userId, rsvpStatus: { $ne: rsvpStatus } } } },
     { $set: { 'attendees.$.rsvpStatus': rsvpStatus, updatedAt: new Date() } }
   );
-  if (result.matchedCount === 0) {
-    await explainMissedUpdate(sessionId, null, '', 'You were not invited to this session.');
-  }
+  if (result.modifiedCount > 0) return true;
+
+  const session = await getSessionById(sessionId);
+  if (!findAttendee(session, userId)) throw 'You were not invited to this session.';
+  return false;
 }
 
 export async function setAttendance(sessionId, hostId, attendeeId, attended) {

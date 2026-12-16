@@ -30,7 +30,7 @@ router.use(requireAuthentication);
 
 router.get('/', async (req, res) => {
   try {
-    const list = await notificationsData.getNotificationsForUser(req.session.user.id);
+    const { list, page, hasNext } = await notificationsData.getNotificationsForUser(req.session.user.id, req.query.page);
     const rows = [];
     for (let i = 0; i < list.length; i++) {
       rows.push({
@@ -41,7 +41,14 @@ router.get('/', async (req, res) => {
         displayTime: timeFormat.format(list[i].createdAt)
       });
     }
-    res.render('notifications/index', { title: 'Notifications', notifications: rows });
+    res.render('notifications/index', {
+      title: 'Notifications',
+      notifications: rows,
+      page,
+      showPagination: page > 1 || hasNext,
+      previousPageUrl: page === 2 ? '/notifications' : page > 2 ? `/notifications?page=${page - 1}` : null,
+      nextPageUrl: hasNext ? `/notifications?page=${page + 1}` : null
+    });
   } catch (e) {
     fail(res, 500, e);
   }
@@ -59,7 +66,8 @@ router.post('/read-all', async (req, res) => {
 router.post('/:id/open', async (req, res) => {
   try {
     const link = await notificationsData.openNotification(req.params.id, req.session.user.id);
-    res.redirect(303, link);
+    if (link) return res.redirect(303, link);
+    res.status(404).render('notifications/unavailable', { title: 'Notification target unavailable' });
   } catch (e) {
     fail(res, 404, e);
   }

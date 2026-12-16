@@ -351,7 +351,7 @@ export async function createCollaborationRequest(
     });
 }
 
-export async function findCollaborationRequestById(requestId, userId) {
+export async function findCollaborationRequestById(requestId, userId, { allowMissing = false } = {}) {
     requestId = validateId(requestId, "Request ID");
     userId = validateId(userId, "User ID");
 
@@ -364,7 +364,7 @@ export async function findCollaborationRequestById(requestId, userId) {
         ]
     });
 
-    if (!request) {
+    if (!request && !allowMissing) {
         throw new Error("Request not found or you do not have permission to view it.");
     }
 

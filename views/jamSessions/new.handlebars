@@ -27,8 +27,8 @@
   <label for="city">City</label>
   <input id="city" name="city" maxlength="100" required value="{{form.city}}">
 
-  <label for="state">State</label>
-  <input id="state" name="state" maxlength="50" required value="{{form.state}}">
+  <label for="state">State (two-letter US abbreviation)</label>
+  <input id="state" name="state" maxlength="2" required value="{{form.state}}">
 
   <label for="description">Description (optional)</label>
   <textarea id="description" name="description" maxlength="1000">{{form.description}}</textarea>

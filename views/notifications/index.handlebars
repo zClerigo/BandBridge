@@ -26,5 +26,17 @@
     {{/each}}
   </ul>
 {{else}}
-  <p>You have no notifications.</p>
+  {{#if previousPageUrl}}
+    <p>There are no notifications on this page. <a href="/notifications">Go to the first page</a>.</p>
+  {{else}}
+    <p>You have no notifications.</p>
+  {{/if}}
+{{/if}}
+
+{{#if showPagination}}
+  <nav aria-label="Notification pages">
+    {{#if previousPageUrl}}<a href="{{previousPageUrl}}">Previous page</a>{{/if}}
+    <span>Page {{page}}</span>
+    {{#if nextPageUrl}}<a href="{{nextPageUrl}}">Next page</a>{{/if}}
+  </nav>
 {{/if}}

@@ -161,8 +161,10 @@ router.post('/:id/attendees/:userId/remove', async (req, res) => {
 router.post('/:id/rsvp', async (req, res) => {
   try {
     const rsvpStatus = (req.body || {}).rsvpStatus;
-    await jamSessionsData.setRsvp(req.params.id, req.session.user.id, rsvpStatus);
-    await notifyAboutSession(req, null, (s, name) => name + ' RSVP\'d "' + RSVP_LABELS[rsvpStatus] + '" to "' + s.title + '".');
+    const changed = await jamSessionsData.setRsvp(req.params.id, req.session.user.id, rsvpStatus);
+    if (changed) {
+      await notifyAboutSession(req, null, (s, name) => name + ' RSVP\'d "' + RSVP_LABELS[rsvpStatus] + '" to "' + s.title + '".');
+    }
     res.redirect(303, '/jam-sessions/' + req.params.id);
   } catch (e) {
     backWithError(req, res, e);
