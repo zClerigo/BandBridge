@@ -8,6 +8,15 @@
 
         <input type="hidden" id="recipientId" name="recipientId" value="{{recipientId}}">
 
+        <label for="bandId">Send Request On Behalf Of:</label>
+
+        <select id="bandId" name="bandId">
+            <option value="">Myself</option>
+            {{#each eligibleBands}}
+                <option value="{{_id}}">{{name}}</option>
+            {{/each}}
+        </select>
+
         <label for="collaborationType">Collaboration Type:</label>
 
         <select id="collaborationType" name="collaborationType" required>

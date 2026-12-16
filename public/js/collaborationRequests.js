@@ -162,7 +162,7 @@ function collectRequestData() {
 
     return {
         recipientId,
-        bandId: null,
+        bandId: document.getElementById("bandId").value || null,
         collaborationType,
         genres,
         roleNeeded: {

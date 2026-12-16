@@ -589,3 +589,25 @@ export async function getRequestUserName(userId, requireExisting = false) {
 
     return fullName;
 }
+
+
+export async function getEligibleBands(userId) {
+    userId = validateId(userId, "User ID");
+
+    const bandCollection = await bands();
+
+    const eligibleBands = await bandCollection.find(
+        {
+            $or: [
+                { createdBy: userId },
+                { "members.userId": userId }
+            ]
+        },
+        { projection: { name: 1 } }
+    ).sort({ name: 1 }).toArray();
+
+    return eligibleBands.map(band => ({
+        _id: band._id.toString(),
+        name: band.name
+    }));
+}

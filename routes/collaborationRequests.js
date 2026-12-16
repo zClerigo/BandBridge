@@ -268,7 +268,8 @@ router.get('/new/:recipientId', async (req, res) => {
         return res.render('collaborationRequests/createRequest', {
             title: "Create Collaboration Request",
             recipientId: recipientId,
-            recipientName: recipientName
+            recipientName: recipientName,
+            eligibleBands: await collaborationRequestsData.getEligibleBands(userId)
         });
     } catch (e) {
         return handleRequestError(res, e);
