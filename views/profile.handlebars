@@ -7,7 +7,9 @@
       <h1>{{profileUser.firstName}} {{profileUser.lastName}}</h1>
       {{#if profileUser.location.city}}<p>{{profileUser.location.city}}, {{profileUser.location.state}}</p>{{/if}}
       {{#if p.skillLevel}}<p><strong>Skill level:</strong> {{p.skillLevel}}</p>{{/if}}
+      {{#if isTeacher}}<p><a href="/teachers/{{profileUser._id}}">Teaches music lessons</a></p>{{/if}}
       {{#if isOwner}}<p><a href="/profile/edit">Edit profile</a></p>{{/if}}
+      {{#if isOwner}}{{#unless isTeacher}}<p><a href="/teachers/me/edit">Offer lessons as a teacher</a></p>{{/unless}}{{/if}}
       {{#if contact}}
         <div class="profile-contact-actions" role="group" aria-label="Contact and safety actions">
           {{#if contact.canMessage}}

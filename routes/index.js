@@ -7,6 +7,7 @@ import userSafetyRoutes, { handleUserSafetyRequestError, showBlockedUsers } from
 import profileRoutes from './profile.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 import jamSessionRoutes from './jamSessions.js';
+import teacherRoutes from './teachers.js';
 
 export default function configureRoutes(app) {
   app.get('/', (_req, res) => {
@@ -23,4 +24,5 @@ export default function configureRoutes(app) {
   app.use('/users', userSafetyRoutes, handleUserSafetyRequestError);
   app.use('/posts', postsRouter, handlePostsError);
   app.use('/jam-sessions', jamSessionRoutes);
+  app.use('/teachers', teacherRoutes);
 }

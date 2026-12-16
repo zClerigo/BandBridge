@@ -1,0 +1,45 @@
+<h1>{{#if isNew}}Offer lessons as a teacher{{else}}Edit teacher profile{{/if}}</h1>
+<p><a href="/teachers">Back to music teachers</a></p>
+
+{{#if error}}<p role="alert">{{error}}</p>{{/if}}
+
+<form action="/teachers/me" method="post" class="teacher-form">
+  <label for="instruments">Instruments you teach (comma separated)</label>
+  <input id="instruments" type="text" name="instruments" required maxlength="600" placeholder="Guitar, Bass" value="{{form.instruments}}">
+
+  <fieldset>
+    <legend>Skill levels you teach</legend>
+    {{#each skillOptions}}
+      <label for="{{id}}"><input type="checkbox" id="{{id}}" name="{{name}}" {{#if checked}}checked{{/if}}> {{value}}</label>
+    {{/each}}
+  </fieldset>
+
+  <fieldset>
+    <legend>Lesson format</legend>
+    {{#each formatOptions}}
+      <label for="{{id}}"><input type="checkbox" id="{{id}}" name="{{name}}" {{#if checked}}checked{{/if}}> {{value}}</label>
+    {{/each}}
+  </fieldset>
+
+  <label for="description">Lesson description</label>
+  <textarea id="description" name="description" rows="6" required minlength="20" maxlength="2000">{{form.description}}</textarea>
+
+  <label for="hourlyRate">Hourly rate in dollars (optional)</label>
+  <input id="hourlyRate" type="text" name="hourlyRate" inputmode="decimal" maxlength="7" placeholder="40" value="{{form.hourlyRate}}">
+
+  <label for="contactEmail">Contact email (optional, shown to signed-in users)</label>
+  <input id="contactEmail" type="email" name="contactEmail" maxlength="254" value="{{form.contactEmail}}">
+
+  <label for="contactPhone">Contact phone (optional, shown to signed-in users)</label>
+  <input id="contactPhone" type="tel" name="contactPhone" maxlength="20" value="{{form.contactPhone}}">
+
+  <fieldset>
+    <legend>Where you teach (city and state only)</legend>
+    <label for="city">City</label>
+    <input id="city" type="text" name="city" required maxlength="100" value="{{form.city}}">
+    <label for="state">State</label>
+    <input id="state" type="text" name="state" required maxlength="2" placeholder="NJ" value="{{form.state}}">
+  </fieldset>
+
+  <button type="submit">{{#if isNew}}Create teacher profile{{else}}Save changes{{/if}}</button>
+</form>

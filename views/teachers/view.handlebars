@@ -1,0 +1,45 @@
+<article class="teacher-profile">
+  <h1>{{name}}</h1>
+  <p>Music teacher in {{teacher.location.city}}, {{teacher.location.state}}</p>
+  <p><a href="/profile/{{profileId}}">View musician profile</a></p>
+
+  {{#if isOwner}}
+    <p><a href="/teachers/me/edit">Edit teacher profile</a></p>
+  {{/if}}
+
+  <section aria-labelledby="lesson-details">
+    <h2 id="lesson-details">Lessons</h2>
+    <p class="teacher-description">{{teacher.description}}</p>
+    <dl class="teacher-details">
+      <dt>Instruments taught</dt>
+      <dd>{{#each teacher.instruments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</dd>
+      <dt>Skill levels taught</dt>
+      <dd>{{#each teacher.skillLevels}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</dd>
+      <dt>Lesson format</dt>
+      <dd>{{#each teacher.lessonFormats}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</dd>
+      <dt>Rate</dt>
+      <dd>{{#if rateLabel}}{{rateLabel}} per hour{{else}}Contact for rates{{/if}}</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="teacher-contact">
+    <h2 id="teacher-contact">Contact</h2>
+    {{#if isSignedIn}}
+      {{#if canMessage}}<p><a href="/messages/{{profileId}}">Message {{name}}</a></p>{{/if}}
+      {{#if teacher.contactEmail}}<p>Email: <a href="mailto:{{teacher.contactEmail}}">{{teacher.contactEmail}}</a></p>{{/if}}
+      {{#if teacher.contactPhone}}<p>Phone: {{teacher.contactPhone}}</p>{{/if}}
+      {{#unless canMessage}}{{#unless teacher.contactEmail}}{{#unless teacher.contactPhone}}<p>No contact details listed.</p>{{/unless}}{{/unless}}{{/unless}}
+    {{else}}
+      <p><a href="/login">Log in</a> to see contact details and message this teacher.</p>
+    {{/if}}
+  </section>
+
+  {{#if isOwner}}
+    <section aria-labelledby="remove-teacher">
+      <h2 id="remove-teacher">Stop offering lessons</h2>
+      <form action="/teachers/me/delete" method="post">
+        <button type="submit">Remove teacher profile</button>
+      </form>
+    </section>
+  {{/if}}
+</article>
