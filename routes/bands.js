@@ -153,7 +153,9 @@ router.get('/:bandId', async (req, res) => {
         pastGigs: pastGigs,
         updates: updates,
         shareableBands: shareableBands,
-        canBook: !isCreator && contactIds.has(band.createdBy.toString())
+        canBook: !isCreator &&
+            !band.members.some(member => member.userId.toString() === userId) &&
+            contactIds.has(band.createdBy.toString())
     });
 });
 
@@ -309,7 +311,8 @@ router.post('/:bandId/book', async (req, res) => {
 
     const recipientId = band.createdBy.toString();
 
-    if (recipientId === userId) {
+    if (recipientId === userId ||
+        band.members.some(member => member.userId.toString() === userId)) {
         throw new bandsData.BandError(400, "You cannot book your own band.");
 
     }
