@@ -9,3 +9,6 @@ export * as jamSessionsData from './jamSessions.js';
 
 // Collaboration requests module exported by Pratiksha Dadhania.
 export * as collaborationRequestsData from './collaborationRequests.js';
+
+// Bands module exported by Pratiksha Dadhania.
+export * as bandsData from './bands.js';

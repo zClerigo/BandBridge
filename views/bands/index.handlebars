@@ -1,0 +1,60 @@
+{{!-- This file is implemented by Pratiksha Dadhania. --}}
+
+<h1>Bands</h1>
+
+<p>Discover bands, find musicians and start collaborating.</p>
+
+
+<p><a href="/bands/new">Create a Band</a></p>
+
+<section class="band-section">
+    <h2>My Bands</h2>
+
+    {{#each myBands}}
+    <article class="musician-card">
+        <h3><a href="/bands/{{_id}}">{{name}}</a></h3>
+        <p>{{description}}</p>
+        <p>{{location.city}}, {{location.state}}</p>
+    </article>
+    {{else}}
+    <p>You are not a member of any bands yet.</p>
+    {{/each}}
+</section>
+
+<section class="band-section">
+    <h2>Band Invitations</h2>
+
+    {{#each invitations}}
+    <article class="musician-card">
+        <h3><a href="/bands/{{_id}}">{{name}}</a></h3>
+        <p>Invited role: {{role}}</p>
+
+        <form action="/bands/{{_id}}/invitations/respond" method="post">
+            <button type="submit" name="status" value="accepted">
+                Accept
+            </button>
+
+            <button type="submit" name="status" value="declined">
+                Decline
+            </button>
+        </form>
+    </article>
+    {{else}}
+    <p>You have no pending band invitations.</p>
+    {{/each}}
+</section>
+
+<section class="band-section">
+    <h2>Discover Bands</h2>
+
+    {{#each bands}}
+    <article class="musician-card">
+        <h3><a href="/bands/{{_id}}">{{name}}</a></h3>
+        <p>{{description}}</p>
+        <p><strong>Genres:</strong> {{genreList}}</p>
+        <p><strong>Location:</strong> {{location.city}}, {{location.state}} </p>
+    </article>
+    {{else}}
+        <p>No bands have been created yet.</p>
+    {{/each}}
+</section>
