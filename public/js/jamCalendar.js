@@ -122,6 +122,10 @@
         return;
       }
       if (!response.ok || !result || !Array.isArray(result.weeks)) {
+        if (!addToHistory) {
+          window.location.reload();
+          return;
+        }
         showError((result && result.error) || 'Unable to load that month. Please try again.');
         return;
       }
@@ -134,6 +138,10 @@
       if (focusTarget) focusTarget.focus();
     } catch (e) {
       if (requestNumber !== latestRequest || (e && e.name === 'AbortError')) return;
+      if (!addToHistory) {
+        window.location.reload();
+        return;
+      }
       showError('Unable to reach the server. Please check your connection and try again.');
     } finally {
       if (requestNumber === latestRequest) {
