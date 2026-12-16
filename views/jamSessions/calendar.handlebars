@@ -1,0 +1,61 @@
+<h1>Jam session calendar</h1>
+<p><a href="/jam-sessions">List view</a> · <a href="/jam-sessions/new">Create a session</a></p>
+
+<section class="jam-calendar" id="jamCalendar" data-month="{{calendar.month}}">
+  <nav class="jam-calendar-nav" aria-label="Calendar months">
+    {{#if calendar.hasPrev}}
+      <a href="/jam-sessions/calendar?month={{calendar.prevMonth}}" data-month="{{calendar.prevMonth}}" class="jam-calendar-link" id="calendarPrev">&larr; Previous month</a>
+    {{/if}}
+    <a href="/jam-sessions/calendar?month={{calendar.currentMonth}}" data-month="{{calendar.currentMonth}}" class="jam-calendar-link" id="calendarToday">Today</a>
+    {{#if calendar.hasNext}}
+      <a href="/jam-sessions/calendar?month={{calendar.nextMonth}}" data-month="{{calendar.nextMonth}}" class="jam-calendar-link" id="calendarNext">Next month &rarr;</a>
+    {{/if}}
+  </nav>
+
+  <p id="calendarStatus" class="jam-calendar-status" role="status" aria-live="polite">
+    {{calendar.countLabel}}
+  </p>
+  <p class="jam-calendar-hint">Tip: use the left and right arrow keys to change months.</p>
+  <p id="calendarError" class="jam-calendar-error" role="alert" hidden></p>
+
+  <table class="jam-calendar-grid">
+    <caption id="calendarLabel">{{calendar.label}}</caption>
+    <thead>
+      <tr>
+        {{#each weekdays}}<th scope="col">{{this}}</th>{{/each}}
+      </tr>
+    </thead>
+    <tbody id="calendarBody">
+      {{#each calendar.weeks}}
+        <tr>
+          {{#each this}}
+            <td class="{{#unless inMonth}}jam-day-outside{{/unless}}{{#if isToday}} jam-day-today{{/if}}">
+              <time datetime="{{date}}" class="jam-day-number">{{day}}</time>
+              {{#if isToday}}<span class="jam-visually-hidden">(today)</span>{{/if}}
+              {{#if events.length}}
+                <ul class="jam-day-events">
+                  {{#each events}}
+                    <li class="jam-event jam-event-{{status}}">
+                      <a href="/jam-sessions/{{id}}">{{startTime}} {{title}}</a>
+                      <span class="jam-event-status">{{statusLabel}}</span>
+                    </li>
+                  {{/each}}
+                </ul>
+              {{/if}}
+            </td>
+          {{/each}}
+        </tr>
+      {{/each}}
+    </tbody>
+  </table>
+
+  <ul class="jam-calendar-legend" aria-label="Legend">
+    <li class="jam-event jam-event-hosting">Hosting</li>
+    <li class="jam-event jam-event-going">Going</li>
+    <li class="jam-event jam-event-maybe">Maybe</li>
+    <li class="jam-event jam-event-pending">Invited</li>
+    <li class="jam-event jam-event-declined">Declined</li>
+  </ul>
+</section>
+
+<script src="/public/js/jamCalendar.js" defer></script>

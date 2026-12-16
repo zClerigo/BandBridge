@@ -6,6 +6,7 @@ export * as userSafety from './userSafety.js';
 export * as postsData from './posts.js';
 export * as profilesData from './profiles.js';
 export * as jamSessionsData from './jamSessions.js';
+export * as jamCalendarData from './jamCalendar.js';
 export * as teachersData from './teachers.js';
 export * as notificationsData from './notifications.js';
 
