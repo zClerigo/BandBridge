@@ -17,9 +17,10 @@ function discoveryUrl(filters, isRecommended = false) {
 }
 
 async function getRecommendations(viewerId, filters) {
-  const { _id, matchingPreferences, musicianProfile } = await profilesData.getUserById(viewerId);
+  const { _id, location, matchingPreferences, musicianProfile } = await profilesData.getUserById(viewerId);
   return users.getRecommendedMusicians({
     _id,
+    location,
     matchingPreferences: {
       preferredInstruments: matchingPreferences?.preferredInstruments ?? [],
       preferredGenres: matchingPreferences?.preferredGenres ?? [],

@@ -1,4 +1,12 @@
-import { users } from '../config/mongoCollections.js';
+import { getCollection, users } from '../config/mongoCollections.js';
+import { validateObjectId } from '../helpers.js';
+import {
+  availabilityByDay, availabilityTimePoints, bandAndProjectPoints, groupRequiredRoles,
+  normalizeMatchValue, normalizeMatchValues, proximityPoints
+} from './matching.js';
+
+const bands = getCollection('bands');
+const collaborationRequests = getCollection('collaborationRequests');
 
 const filterFields = {
   instrument: 'musicianProfile.instruments',
@@ -20,14 +28,6 @@ const musicianProjection = {
   'musicianProfile.bio': 1,
   'musicianProfile.collaborationGoals': 1
 };
-
-function normalizeMatchValue(value) {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
-}
-
-function normalizeMatchValues(values) {
-  return new Set(Array.isArray(values) ? values.map(normalizeMatchValue).filter(Boolean) : []);
-}
 
 function validateMatchValues(values, field) {
   if (!Array.isArray(values) || !values.every(normalizeMatchValue)) {
@@ -73,10 +73,34 @@ async function findMusicians(filters, projection = musicianProjection) {
   }
 }
 
-// Award 3 points per distinct preferred instrument or genre, 2 each for a
-// preferred skill level or city, 2 per shared goal, and 1 per shared day.
-// Comparisons ignore case and surrounding whitespace; duplicates count once.
-// Exclude the current user's ID when available and break score ties by ID.
+async function getActiveRequirements(currentUserId) {
+  if (!currentUserId) return new Map();
+  const userId = validateObjectId(currentUserId, 'User ID');
+  const bandCollection = await bands();
+  const memberBands = await bandCollection.find(
+    { 'members.userId': userId },
+    { projection: { openPositions: 1 } }
+  ).toArray();
+  const requestCollection = await collaborationRequests();
+  const openRequests = await requestCollection.find({
+    senderId: userId,
+    status: { $in: ['pending', 'needs_info'] },
+    $or: [{ bandId: null }, { bandId: { $in: memberBands.map(({ _id }) => _id) } }]
+  }, { projection: { _id: 0, roleNeeded: 1 } }).toArray();
+
+  const openPositions = memberBands.flatMap(({ openPositions }) =>
+    Array.isArray(openPositions) ? openPositions.filter((position) => position?.status === 'open') : []);
+  return groupRequiredRoles([...openPositions, ...openRequests.map(({ roleNeeded }) => roleNeeded)]);
+}
+
+// Per distinct preferred instrument or genre: +3. Preferred skill level and
+// preferred city: +2 each. Each shared goal: +2. Each shared day: +1, plus +2
+// for at least 30 total shared minutes that day. Haversine tiers (inclusive)
+// at 10/25/50 miles award 5/3/1; missing or invalid coordinates award zero.
+// Each distinct instrument needed by a member band's open position or the
+// user's pending/needs_info outgoing request adds +3, plus +2 for a required
+// skill match on that instrument. Band-linked requests require current membership.
+// Compare normalized text, exclude self, and break score ties by ID.
 export async function getRecommendedMusicians(currentUser, filters = {}) {
   const preferences = currentUser?.matchingPreferences;
   const profile = currentUser?.musicianProfile;
@@ -85,16 +109,19 @@ export async function getRecommendedMusicians(currentUser, filters = {}) {
   const skillLevels = validateMatchValues(preferences?.preferredSkillLevels, 'matchingPreferences.preferredSkillLevels');
   const cities = validateMatchValues(preferences?.preferredCities, 'matchingPreferences.preferredCities');
   const goals = validateMatchValues(profile?.collaborationGoals, 'musicianProfile.collaborationGoals');
-  if (!Array.isArray(profile.availability)) {
-    throw new TypeError('currentUser.musicianProfile.availability must be an array of entries with a day.');
-  }
-  const days = validateMatchValues(profile.availability.map((slot) => slot?.day), 'musicianProfile.availability days');
-
-  const currentUserId = currentUser._id?.toString();
-  const musicians = await findMusicians(filters, {
-    ...musicianProjection,
-    'musicianProfile.availability.day': 1
-  });
+  const availability = profile?.availability;
+  const days = normalizeMatchValues(Array.isArray(availability) ? availability.map((slot) => slot?.day) : []);
+  const currentAvailability = availabilityByDay(availability);
+  const currentUserId = currentUser._id?.toString().toLowerCase();
+  const [musicians, requirements] = await Promise.all([
+    findMusicians(filters, {
+      ...musicianProjection,
+      'musicianProfile.availability.day': 1,
+      'musicianProfile.availability.startTime': 1,
+      'musicianProfile.availability.endTime': 1
+    }),
+    getActiveRequirements(currentUserId)
+  ]);
 
   return musicians
     .filter((musician) => musician._id !== currentUserId)
@@ -107,7 +134,10 @@ export async function getRecommendedMusicians(currentUser, filters = {}) {
         skillLevel: skillLevels.has(normalizeMatchValue(musicianProfile.skillLevel)) ? 2 : 0,
         city: cities.has(normalizeMatchValue(musician.location?.city)) ? 2 : 0,
         collaborationGoals: 2 * countMatches(goals, musicianProfile.collaborationGoals),
-        availabilityDays: countMatches(days, candidateDays)
+        availabilityDays: countMatches(days, candidateDays),
+        proximity: proximityPoints(currentUser.location, musician.location),
+        availabilityTimes: availabilityTimePoints(currentAvailability, availability),
+        bandAndProjectNeeds: bandAndProjectPoints(requirements, musicianProfile)
       };
       const compatibilityScore = Object.values(compatibilityBreakdown).reduce((total, points) => total + points, 0);
 
