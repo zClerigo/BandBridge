@@ -1,0 +1,16 @@
+<h1>Jam sessions &amp; rehearsals</h1>
+<p><a href="/jam-sessions/new">Create a session</a></p>
+
+{{#if sessions.length}}
+  <ul>
+    {{#each sessions}}
+      <li>
+        <a href="/jam-sessions/{{_id}}">{{title}}</a> ({{sessionType}})<br>
+        {{date}}, {{startTime}}–{{endTime}} at {{venueName}}<br>
+        {{#if isHost}}You are hosting{{else}}Your RSVP: {{myRsvp}}{{/if}}
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p>You aren't hosting or invited to any sessions yet.</p>
+{{/if}}

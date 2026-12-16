@@ -5,6 +5,7 @@ export * as messaging from './messages.js';
 export * as userSafety from './userSafety.js';
 export * as postsData from './posts.js';
 export * as profilesData from './profiles.js';
+export * as jamSessionsData from './jamSessions.js';
 
 // Collaboration requests module exported by Pratiksha Dadhania.
 export * as collaborationRequestsData from './collaborationRequests.js';

@@ -1,0 +1,67 @@
+<h1>{{s.title}}</h1>
+<p><a href="/jam-sessions">Back to your sessions</a></p>
+
+{{#if error}}<p role="alert">{{error}}</p>{{/if}}
+
+<p><strong>{{s.sessionType}}</strong> hosted by {{hostName}}</p>
+<p>{{s.date}}, {{s.startTime}}–{{s.endTime}}</p>
+<p>{{s.venueName}}, {{s.location.city}}, {{s.location.state}}</p>
+{{#if s.description}}<p>{{s.description}}</p>{{/if}}
+{{#if s.bandId}}<p>Band: {{s.bandId}}</p>{{/if}}
+{{#if s.collaborationRequestId}}<p>From collaboration request: {{s.collaborationRequestId}}</p>{{/if}}
+
+{{#unless isHost}}
+  <h2>Your RSVP</h2>
+  <p>Current: {{myRsvpLabel}}</p>
+  <form action="/jam-sessions/{{s._id}}/rsvp" method="post">
+    <label for="rsvpStatus">Change RSVP</label>
+    <select id="rsvpStatus" name="rsvpStatus">
+      {{#each rsvpOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <button type="submit">Save RSVP</button>
+  </form>
+{{/unless}}
+
+<h2>Participants</h2>
+<p>Going: {{counts.going}} · Maybe: {{counts.maybe}} · Declined: {{counts.declined}} · No response: {{counts.pending}}{{#if isHost}} · Attended: {{counts.attended}}{{/if}}</p>
+
+{{#if attendees.length}}
+  <ul>
+    {{#each attendees}}
+      <li>
+        {{name}}: {{rsvpLabel}}
+        {{#if ../isHost}}
+          <form action="/jam-sessions/{{../s._id}}/attendees/{{userId}}/attendance" method="post">
+            <label>Attended
+              <select name="attended">
+                <option value="" {{#if attendedUnknown}}selected{{/if}}>Not recorded</option>
+                <option value="yes" {{#if attendedYes}}selected{{/if}}>Yes</option>
+                <option value="no" {{#if attendedNo}}selected{{/if}}>No</option>
+              </select>
+            </label>
+            <button type="submit">Save</button>
+          </form>
+          <form action="/jam-sessions/{{../s._id}}/attendees/{{userId}}/remove" method="post">
+            <button type="submit">Remove</button>
+          </form>
+        {{/if}}
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p>No one has been invited yet.</p>
+{{/if}}
+
+{{#if isHost}}
+  <h2>Invite a musician</h2>
+  <form action="/jam-sessions/{{s._id}}/invite" method="post">
+    <label for="email">Their BandBridge email</label>
+    <input id="email" name="email" type="email" required>
+    <button type="submit">Invite</button>
+  </form>
+
+  <h2>Delete session</h2>
+  <form action="/jam-sessions/{{s._id}}/delete" method="post">
+    <button type="submit">Delete this session</button>
+  </form>
+{{/if}}

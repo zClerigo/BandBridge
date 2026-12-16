@@ -1,13 +1,36 @@
 import { Router } from 'express';
-import { users, userSafety } from '../data/index.js';
+import { profilesData, users, userSafety } from '../data/index.js';
 import { validateCoordinates } from '../helpers.js';
 
 const router = Router();
-const skillLevels = ['Beginner', 'Intermediate', 'Professional'];
 const objectIdPattern = /^[\da-f]{24}$/i;
 
 function trimString(value) {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function discoveryUrl(filters, isRecommended = false) {
+  const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  if (isRecommended) params.set('mode', 'recommended');
+  const query = params.toString();
+  return query ? `/discovery?${query}` : '/discovery';
+}
+
+async function getRecommendations(viewerId, filters) {
+  const { _id, matchingPreferences, musicianProfile } = await profilesData.getUserById(viewerId);
+  return users.getRecommendedMusicians({
+    _id,
+    matchingPreferences: {
+      preferredInstruments: matchingPreferences?.preferredInstruments ?? [],
+      preferredGenres: matchingPreferences?.preferredGenres ?? [],
+      preferredSkillLevels: matchingPreferences?.preferredSkillLevels ?? [],
+      preferredCities: matchingPreferences?.preferredCities ?? []
+    },
+    musicianProfile: {
+      collaborationGoals: musicianProfile?.collaborationGoals ?? [],
+      availability: musicianProfile?.availability ?? []
+    }
+  }, filters);
 }
 
 function getMapMarkers(musicians) {
@@ -39,21 +62,21 @@ function getMapMarkers(musicians) {
 
 router.get('/', async (req, res) => {
   try {
-    const { instrument, genre, skillLevel, city } = req.query;
+    const { instrument, genre, skillLevel, city, mode } = req.query;
     const filters = {
       instrument: trimString(instrument),
       genre: trimString(genre),
       skillLevel: trimString(skillLevel),
       city: trimString(city)
     };
-    // Future profile middleware can supply a recommendation-ready user here.
-    const currentUser = res.locals.discoveryUser;
-    const musicians = currentUser
-      ? await users.getRecommendedMusicians(currentUser, filters)
+    const viewerId = res.locals.user?.id;
+    const canRecommend = typeof viewerId === 'string' && objectIdPattern.test(viewerId);
+    const isRecommended = canRecommend && mode === 'recommended';
+    const musicians = isRecommended
+      ? await getRecommendations(viewerId, filters)
       : await users.getMusiciansByFilters(filters);
     const markers = getMapMarkers(musicians);
-    const viewerId = res.locals.user?.id;
-    const contactIds = viewerId && objectIdPattern.test(viewerId)
+    const contactIds = canRecommend
       ? await userSafety.getUnblockedContactIds(viewerId, musicians.map(({ _id }) => _id)
         .filter((id) => objectIdPattern.test(id) && id.toLowerCase() !== viewerId.toLowerCase()))
       : new Set();
@@ -61,6 +84,7 @@ router.get('/', async (req, res) => {
       title: 'Discover Musicians',
       musicians: musicians.map((musician) => ({
         ...musician,
+        profileUrl: objectIdPattern.test(musician._id) ? `/profile/${musician._id}` : null,
         canMessage: contactIds.has(musician._id.toLowerCase()),
         // Collaboration request visibility implemented by Pratiksha Dadhania.
         canSendRequest: contactIds.has(musician._id.toLowerCase())
@@ -68,9 +92,14 @@ router.get('/', async (req, res) => {
       showDiscoveryMap: true,
       mapData: JSON.stringify(markers),
       hasMapMarkers: markers.length > 0,
+      canRecommend,
+      isRecommended,
+      allMusiciansUrl: discoveryUrl(filters),
+      recommendedUrl: discoveryUrl(filters, true),
+      clearFiltersUrl: discoveryUrl({}, isRecommended),
       filters,
       hasActiveFilters: Object.values(filters).some(Boolean),
-      skillLevels: skillLevels.map((level) => ({
+      skillLevels: profilesData.SKILL_LEVELS.map((level) => ({
         label: level,
         selected: level.toLowerCase() === filters.skillLevel.toLowerCase()
       }))

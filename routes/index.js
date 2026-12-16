@@ -6,6 +6,7 @@ import postsRouter, { handlePostsError } from './posts.js';
 import userSafetyRoutes, { handleUserSafetyRequestError, showBlockedUsers } from './userSafety.js';
 import profileRoutes from './profile.js';
 import { requireAuthentication } from '../middleware/authentication.js';
+import jamSessionRoutes from './jamSessions.js';
 
 // Collaboration requests router imported by Pratiksha Dadhania.
 import collaborationRequestsRouter, {
@@ -26,6 +27,7 @@ export default function configureRoutes(app) {
   app.get('/blocked-users', requireAuthentication, showBlockedUsers);
   app.use('/users', userSafetyRoutes, handleUserSafetyRequestError);
   app.use('/posts', postsRouter, handlePostsError);
+  app.use('/jam-sessions', jamSessionRoutes);
 
   // Collaboration requests routes registered by Pratiksha Dadhania.
   app.use('/collaboration-requests', collaborationRequestsRouter, handleCollaborationRequestBodyError);
