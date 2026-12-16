@@ -7,6 +7,7 @@ import userSafetyRoutes, { handleUserSafetyRequestError, showBlockedUsers } from
 import profileRoutes from './profile.js';
 import { requireAuthentication } from '../middleware/authentication.js';
 import jamSessionRoutes from './jamSessions.js';
+import jamCalendarRoutes from './jamCalendar.js';
 
 export default function configureRoutes(app) {
   app.get('/', (_req, res) => {
@@ -22,5 +23,6 @@ export default function configureRoutes(app) {
   app.get('/blocked-users', requireAuthentication, showBlockedUsers);
   app.use('/users', userSafetyRoutes, handleUserSafetyRequestError);
   app.use('/posts', postsRouter, handlePostsError);
+  app.use('/jam-sessions/calendar', jamCalendarRoutes);
   app.use('/jam-sessions', jamSessionRoutes);
 }

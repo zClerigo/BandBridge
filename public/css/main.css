@@ -173,3 +173,93 @@ main {
 .post-summary h2 {
   margin: 0;
 }
+
+.jam-calendar-nav {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: .5rem;
+}
+
+.jam-calendar-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.jam-calendar-grid caption {
+  font-size: 1.25rem;
+  font-weight: bold;
+  padding: .5rem 0;
+}
+
+.jam-calendar-grid th,
+.jam-calendar-grid td {
+  border: 1px solid #d1d5db;
+  padding: .25rem;
+  vertical-align: top;
+}
+
+.jam-calendar-grid td {
+  height: 6rem;
+}
+
+.jam-day-outside {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.jam-day-today {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.jam-day-number {
+  font-weight: bold;
+}
+
+.jam-day-events,
+.jam-calendar-legend {
+  list-style: none;
+  padding: 0;
+  margin: .25rem 0 0;
+}
+
+.jam-calendar-legend {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.jam-event {
+  border-left: 4px solid #9ca3af;
+  padding: .1rem .3rem;
+  margin-bottom: .25rem;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+
+.jam-event-hosting { border-left-color: #2563eb; background: #eff6ff; }
+.jam-event-going { border-left-color: #16a34a; background: #f0fdf4; }
+.jam-event-maybe { border-left-color: #ca8a04; background: #fefce8; }
+.jam-event-pending { border-left-color: #6b7280; background: #f9fafb; }
+.jam-event-declined { border-left-color: #dc2626; background: #fef2f2; text-decoration: line-through; }
+
+.jam-event-status {
+  display: block;
+  font-size: .75rem;
+}
+
+.jam-calendar-error {
+  color: #b91c1c;
+}
+
+.jam-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
