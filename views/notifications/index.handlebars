@@ -1,0 +1,30 @@
+<h1>Notifications</h1>
+
+{{#if notifications.length}}
+  <form action="/notifications/read-all" method="post">
+    <button type="submit">Mark all as read</button>
+  </form>
+
+  <ul class="notifications">
+    {{#each notifications}}
+      <li class="{{#if isRead}}notification-read{{else}}notification-unread{{/if}}">
+        <p>{{#unless isRead}}<strong>New:</strong> {{/unless}}{{message}}</p>
+        <p><time datetime="{{timestamp}}">{{displayTime}}</time></p>
+        <form action="/notifications/{{_id}}/open" method="post" class="inline">
+          <button type="submit">Open</button>
+        </form>
+        {{#if isRead}}
+          <form action="/notifications/{{_id}}/unread" method="post" class="inline">
+            <button type="submit">Mark as unread</button>
+          </form>
+        {{else}}
+          <form action="/notifications/{{_id}}/read" method="post" class="inline">
+            <button type="submit">Mark as read</button>
+          </form>
+        {{/if}}
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p>You have no notifications.</p>
+{{/if}}
