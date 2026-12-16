@@ -22,6 +22,13 @@ function fail(res, status, e) {
   res.status(500).render('error', { title: 'Error', error: 'Something went wrong. Please try again.' });
 }
 
+function validateFormBody(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw 'Submit the form with a valid request body.';
+  }
+  return body;
+}
+
 function withDefaults(user) {
   const p = user.musicianProfile || {};
   const fav = p.favorites || {};
@@ -171,7 +178,7 @@ router.get('/edit', requireAuthentication, async (req, res) => {
 
 router.post('/edit', requireAuthentication, async (req, res) => {
   try {
-    const form = parseProfileForm(req.body);
+    const form = parseProfileForm(validateFormBody(req.body));
     await profilesData.updateProfile(currentUserId(req), form.location.city, form.location.state, form.profile, form.matchingPreferences);
     res.redirect('/profile');
   } catch (e) {
@@ -181,7 +188,8 @@ router.post('/edit', requireAuthentication, async (req, res) => {
 
 router.post('/posts', requireAuthentication, async (req, res) => {
   try {
-    await postsData.createNewPost(currentUserId(req), req.body.content, req.body.mediaUrl);
+    const { content, mediaUrl } = validateFormBody(req.body);
+    await postsData.createNewPost(currentUserId(req), content, mediaUrl);
     res.redirect('/profile');
   } catch (e) {
     fail(res, 400, e);
