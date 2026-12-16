@@ -28,12 +28,12 @@ function publicUser({ _id, firstName, lastName }) {
   return { id: _id.toHexString(), name: name || 'BandBridge user' };
 }
 
-async function findParticipants(actorId, targetId, projection = publicUserFields) {
+async function findParticipants(actorId, targetId, projection = publicUserFields, allowMissingActor = false) {
   const collection = await users();
   const accounts = await collection.find({ _id: { $in: [actorId, targetId] } }, { projection }).toArray();
   const actor = accounts.find((account) => account._id.equals(actorId));
   const target = accounts.find((account) => account._id.equals(targetId));
-  if (!actor || !target) throw new UserSafetyError(404, 'The user was not found.');
+  if (!target || (!actor && !allowMissingActor)) throw new UserSafetyError(404, 'The user was not found.');
   return { collection, actor, target };
 }
 
@@ -50,6 +50,7 @@ async function updateBlock(currentUserId, targetUserId, operation) {
     const { collection } = await findParticipants(actorId, targetId);
     const result = await collection.updateOne({ _id: actorId }, { [operation]: { blockedUsers: targetId } });
     if (!result.matchedCount) throw new UserSafetyError(404, 'The user was not found.');
+    return result.modifiedCount > 0;
   });
 }
 
@@ -73,13 +74,13 @@ export async function getBlockedUsers(currentUserId) {
   return blocked.map(publicUser);
 }
 
-export async function getBlockState(currentUserId, targetUserId) {
+export async function getBlockState(currentUserId, targetUserId, { allowMissingActor = false } = {}) {
   const actorId = parseUserId(currentUserId);
   const targetId = parseUserId(targetUserId);
   if (actorId.equals(targetId)) return { hasBlocked: false, isBlocked: false };
 
-  const { actor, target } = await findParticipants(actorId, targetId, { blockedUsers: 1 });
-  return blockState(actor, target);
+  const { actor, target } = await findParticipants(actorId, targetId, { blockedUsers: 1 }, allowMissingActor);
+  return actor ? blockState(actor, target) : null;
 }
 
 export async function isBlockedBetween(userAId, userBId) {

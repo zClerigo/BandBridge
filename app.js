@@ -23,6 +23,15 @@ app.use(exposeSessionUser);
 
 configureRoutes(app);
 
+app.use((error, req, res, next) => {
+  if (error.type !== 'entity.parse.failed' || error.status !== 400) return next(error);
+
+  const message = 'The request could not be read. Check your input and try again.';
+  const formats = req.is('application/json') ? ['json', 'html'] : ['html', 'json'];
+  if (req.accepts(formats) === 'json') return res.status(400).json({ error: message });
+  return res.status(400).render('error', { title: 'Invalid request', error: message });
+});
+
 app.listen(port, () => {
   console.log(`BandBridge is running at http://localhost:${port}`);
 });

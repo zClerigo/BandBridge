@@ -1,10 +1,7 @@
 import bcrypt from 'bcrypt';
 import { users } from '../config/mongoCollections.js';
+import { isUsStateCode } from '../helpers.js';
 import { bcryptCost, CredentialValidationError, emailCollation, isValidPasswordInput, normalizeEmail } from './credentials.js';
-
-const stateCodes = new Set(
-  'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ')
-);
 
 let emailIndex;
 
@@ -35,7 +32,7 @@ function validateRegistration(input) {
       state: requiredText(state, 'State', 2).toUpperCase()
     }
   };
-  if (!stateCodes.has(account.location.state)) {
+  if (!isUsStateCode(account.location.state)) {
     throw new CredentialValidationError('Enter a valid two-letter US state abbreviation.');
   }
   if (!isValidPasswordInput(password) || [...password].length < 8) {

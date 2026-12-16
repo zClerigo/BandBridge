@@ -33,9 +33,11 @@ function renderReport(res, status, target, rootPath, values = {}) {
 function manageBlock(action, blockStatus) {
   return async (req, res) => {
     try {
-      await action(req.session.user.id, req.params.userId);
+      const changed = await action(req.session.user.id, req.params.userId);
       if (req.body?.returnTo === 'profile') {
-        return res.redirect(303, `/profile/${req.params.userId}?blockStatus=${blockStatus}`);
+        const profileId = req.params.userId.toLowerCase();
+        if (changed) req.session.profileBlockFeedback = { profileId, status: blockStatus };
+        return res.redirect(303, `/profile/${profileId}`);
       }
       return res.redirect(303, '/blocked-users');
     } catch (error) {
