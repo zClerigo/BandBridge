@@ -1,0 +1,311 @@
+{{!-- This file is implemented by Pratiksha Dadhania. --}}
+
+<h1>{{band.name}}</h1>
+
+<p>{{band.description}}</p>
+
+<p><strong>Genres:</strong> {{band.genreList}}</p>
+
+<p><strong>Location:</strong> {{band.location.city}}, {{band.location.state}}</p>
+
+{{#if isCreator}}
+    <section class="band-section">
+        <h2>Edit Band Details</h2>
+
+        <form action="/bands/{{band._id}}/edit" method="post" class="band-form">
+
+            <label>
+                Band name
+                <input type="text" name="name" value="{{band.name}}" maxlength="100" required>
+            </label>
+
+            <label>
+                Description
+                <textarea name="description" maxlength="2000" required>{{band.description}}</textarea>
+            </label>
+
+            <label>
+                Genres (separated by commas)
+                <input type="text" name="genres" value="{{band.genreList}}" required>
+            </label>
+
+            <label>
+                City
+                <input type="text" name="city" value="{{band.location.city}}" maxlength="100" required>
+            </label>
+
+            <label>
+                State
+                <input type="text" name="state" value="{{band.location.state}}" maxlength="2" required>
+            </label>
+
+            <button type="submit">Save Changes</button>
+
+        </form>
+    </section>
+{{/if}}
+
+<section class="band-section">
+    <h2>Band Members</h2>
+
+    {{#each members}}
+        <article class="musician-card">
+            <h3><a href="/profile/{{userId}}">{{firstName}} {{lastName}}</a></h3>
+            <p><strong>Role:</strong> {{role}}</p>
+
+            {{#if isCreator}}
+                <p>Band Creator</p>
+            {{/if}}
+
+            {{#if @root.isCreator}}
+                <form action="/bands/{{@root.band._id}}/members/{{userId}}/role" method="post" class="band-form">
+                    <label>
+                        Member Role
+                        <input type="text" name="role" value="{{role}}" maxlength="100" required>
+                    </label>
+
+                    <button type="submit">Update Role</button>
+                </form>
+
+                {{#unless isCreator}}
+                    <form action="/bands/{{@root.band._id}}/members/{{userId}}/remove" method="post">
+                        <button type="submit">Remove Member</button>
+                    </form>
+                {{/unless}}
+            {{/if}}
+        </article>
+    {{/each}}
+</section>
+
+{{#if isCreator}}
+    <section class="band-section">
+        <h2>Invite a Musician</h2>
+
+        {{#if availableMusicians}}
+        <form action="/bands/{{band._id}}/invite" method="post" class="band-form">
+
+            <label>
+                Musician
+                <select name="invitedUserId" required>
+                    <option value="">Select a Musician</option>
+
+                    {{#each availableMusicians}}
+                        <option value="{{_id}}">
+                            {{firstName}} {{lastName}}
+                        </option>
+                    {{/each}}
+                </select>
+            </label>
+
+            <label>
+                Role
+                <input type="text" name="role" maxlength="100" required>
+            </label>
+
+            <button type="submit">Send Invitation</button>
+        </form>
+    {{else}}
+        <p>No musicians are currently available to invite.</p>
+    {{/if}}
+    </section>
+{{/if}}
+
+<section class="band-section">
+    <h2>Band Positions</h2>
+
+    {{#each band.openPositions}}
+        <article class="musician-card">
+            <h3>{{instrument}}</h3>
+            <p>Skill Level: {{skillLevel}}</p>
+            <p>Status: {{status}}</p>
+
+            {{#if @root.isCreator}}
+                <form action="/bands/{{@root.band._id}}/positions/edit" method="post" class="band-form">
+                    <input type="hidden" name="instrument" value="{{instrument}}">
+                    <label>
+                        Skill Level
+                        <select name="skillLevel" required>
+                            <option value="{{skillLevel}}" selected>{{skillLevel}}</option>
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Professional">Professional</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Status
+                        <select name="status" required>
+                            <option value="{{status}}" selected>{{status}}</option>
+                            <option value="open">Open</option>
+                            <option value="filled">Filled</option>
+                        </select>
+                    </label>
+
+                    <button type="submit">Update Position</button>
+                </form>
+
+                <form action="/bands/{{@root.band._id}}/positions/remove" method="post">
+                    <input type="hidden" name="instrument" value="{{instrument}}">
+                    <button type="submit">Remove Position</button>
+                </form>
+            {{/if}}
+        </article>
+        {{else}}
+        <p>No positions have been listed.</p>
+    {{/each}}
+
+    {{#if @root.isCreator}}
+    <h3>Add an Open Position</h3>
+    <form action="/bands/{{@root.band._id}}/positions" method="post" class="band-form">
+
+        <label>
+            Instrument
+            <input type="text" name="instrument" maxlength="100" required>
+        </label>
+
+        <label>
+            Skill Level
+            <select name="skillLevel" required>
+                <option value="">Select Skill Level</option>
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Professional">Professional</option>
+            </select>
+        </label>
+
+        <button type="submit">Add Position</button>
+    </form>
+    {{/if}}
+</section>
+
+<section class="band-section">
+    <h2>Upcoming Gigs</h2>
+
+    {{#each upcomingGigs}}
+        <article class="musician-card">
+            <h3>{{title}}</h3>
+
+            <p><strong>Date:</strong> {{date}}</p>
+            <p><strong>Venue:</strong> {{venue}}</p>
+            <p>{{description}}</p>
+        </article>
+    {{else}}
+        <p>No upcoming gigs.</p>
+    {{/each}}
+</section>
+
+<section class="band-section">
+    <h2>Past Gigs</h2>
+
+    {{#each pastGigs}}
+        <article class="musician-card">
+            <h3>{{title}}</h3>
+
+            <p><strong>Date:</strong> {{date}}</p>
+            <p><strong>Venue:</strong> {{venue}}</p>
+            <p>{{description}}</p>
+        </article>
+    {{else}}
+        <p>No past gigs.</p>
+    {{/each}}
+</section>
+
+{{#if isCreator}}
+    <section class="band-section">
+        <h2>Add a Gig</h2>
+
+        <form action="/bands/{{band._id}}/gigs" method="post" class="band-form">
+
+            <label>
+                Gig Title
+                <input type="text" name="title" maxlength="100" required>
+            </label>
+
+            <label>
+                Venue
+                <input type="text" name="venue" maxlength="200" required>
+            </label>
+
+            <label>
+                Date
+                <input type="date" name="date" required>
+            </label>
+
+            <label>
+                Description
+                <textarea name="description" maxlength="1000" required></textarea>
+            </label>
+
+            <button type="submit">Add Gig</button>
+        </form>
+    </section>
+{{/if}}
+
+<section class="band-section">
+    <h2>Band Updates</h2>
+
+    {{#each updates}}
+        <article class="musician-card">
+
+            {{#if sourceBandId}}
+                <p>
+                    Shared from
+                    <a href="/bands/{{sourceBandId}}">{{sourceBandName}}</a>
+                </p>
+            {{/if}}
+
+            <p>{{content}}</p>
+            <p>{{createdAt}}</p>
+
+            {{#if @root.shareableBands}}
+                <form action="/bands/{{@root.band._id}}/updates/{{_id}}/share" method="post" class="band-form">
+
+                    <label>
+                        Share to your band
+                        <select name="destinationBandId" required>
+                            {{#each @root.shareableBands}}
+                                <option value="{{_id}}">{{name}}</option>
+                            {{/each}}
+                        </select>
+                    </label>
+
+                    <button type="submit">Share Update</button>
+                </form>
+            {{/if}}
+        </article>
+    {{else}}
+        <p>No band updates yet.</p>
+    {{/each}}
+
+    {{#if isCreator}}
+        <h3>Publish an Update</h3>
+
+        <form action="/bands/{{band._id}}/updates" method="post" class="band-form">
+            <label>
+                Update
+                <textarea name="content" maxlength="2000" required></textarea>
+            </label>
+
+            <button type="submit">Publish Update</button>
+        </form>
+    {{/if}}
+</section>
+
+{{#if canBook}}
+    <section class="band-section">
+        <h2>Book Us!</h2>
+
+        <p>Tell us about your event to start a booking conversation.</p>
+
+        <form action="/bands/{{band._id}}/book" method="post" class="band-form">
+            <label>
+                Booking Details
+                <textarea name="bookingDetails" maxlength="1500" required></textarea>
+            </label>
+
+            <button type="submit">Send Booking Inquiry</button>
+        </form>
+    </section>
+{{/if}}
+
+<p><a href="/bands">Back to Bands</a></p>
