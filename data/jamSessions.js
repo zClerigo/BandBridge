@@ -202,9 +202,10 @@ export async function inviteByEmail(sessionId, hostId, email) {
       }
     );
     if (result.matchedCount === 0) {
-      await explainMissedUpdate(sessionId, hostId, 'Only the host can invite people.', 'That user is already invited.');
-    }
-  });
+        await explainMissedUpdate(sessionId, hostId, 'Only the host can invite people.', 'That user is already invited.');
+      }
+    });
+    return invitee._id;
 }
 
 export async function removeAttendee(sessionId, hostId, attendeeId) {
